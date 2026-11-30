@@ -113,9 +113,10 @@ object RulesModule {
     @Singleton
     fun provideLogRule(
         preferencesUseCases: PreferencesUseCases,
-        @ApplicationScope externalScope: CoroutineScope
+        @ApplicationScope externalScope: CoroutineScope,
+        logUseCases: LogUseCases
     ): LogRule {
-        return LogRule(preferencesUseCases, externalScope)
+        return LogRule(preferencesUseCases, externalScope, logUseCases)
     }
 
     @Provides

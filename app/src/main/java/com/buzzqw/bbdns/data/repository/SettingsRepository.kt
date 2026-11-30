@@ -21,6 +21,8 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import com.buzzqw.bbdns.core.diagnostics.BatteryDiagnostics
+import com.buzzqw.bbdns.core.diagnostics.DiagnosticsConfig
 import com.buzzqw.bbdns.core.utils.constants.AppConstants
 import kotlinx.coroutines.flow.first
 import com.buzzqw.bbdns.domain.model.Settings
@@ -47,6 +49,10 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
                 }
             }
         }
+        // A new configuration starts here: the battery log can then split its
+        // hours by the settings that were actually active, instead of using
+        // whatever was enabled when protection started.
+        BatteryDiagnostics.event("settings", DiagnosticsConfig.describe(settings), context)
     }
 
     override suspend fun loadSettings(): Settings {

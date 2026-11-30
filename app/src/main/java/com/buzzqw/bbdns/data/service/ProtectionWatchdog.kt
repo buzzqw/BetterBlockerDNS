@@ -34,7 +34,14 @@ import java.util.concurrent.TimeUnit
  */
 object ProtectionWatchdog {
     private const val WORK_NAME = "protection_watchdog"
-    private const val INTERVAL_MINUTES = 15L
+    /**
+     * 30 minutes instead of WorkManager's 15-minute minimum. The imported
+     * battery logs showed hundreds of runs where protection was already up and
+     * one real restart in five days: halving the wake-ups barely changes the
+     * recovery time, while the system batching its jobs in Doze stretches the
+     * interval on its own when the phone is asleep.
+     */
+    private const val INTERVAL_MINUTES = 30L
 
     /** Enqueue the periodic check; harmless when it is already queued. */
     fun schedule(context: Context) {
@@ -44,7 +51,9 @@ object ProtectionWatchdog {
             ).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                // UPDATE applies a changed interval to work queued by a
+                // previous version; KEEP would leave it at 15 minutes forever.
+                ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
         } catch (e: Exception) {

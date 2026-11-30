@@ -752,8 +752,8 @@
     <string name="common_undo">Rückgängig</string>
     <string name="home_more_show">Anzeigen</string>
     <string name="home_more_hide">Ausblenden</string>
-    <string name="battery_log">Akku-Diagnoseprotokoll</string>
-    <string name="battery_log_desc">Zeichnet bei aktivem Schutz einmal pro Minute den Akkustand und die Aktivität von BBDNS auf (CPU-Zeit, Netzwerk-Aufwachvorgänge, Pakete). Es werden keine Domains, Adressen oder App-Namen gespeichert. Aktivieren, das Telefon einen Tag normal nutzen und dann das Protokoll exportieren.</string>
+    <string name="battery_log">Entwicklerdiagnose (Akku-Protokoll)</string>
+    <string name="battery_log_desc">Technisches Protokoll für Entwicklung und Support; für den Schutz nicht nötig. Bei aktivem Schutz werden einmal pro Minute der Akkustand und technische Zähler erfasst (CPU-Zeit, Netzwerk-Aufwachvorgänge, Pakete, Datenbankgröße). Domains, Adressen und App-Namen werden nie gespeichert. Lassen Sie es aus, außer der Entwickler bittet darum.</string>
     <string name="battery_log_export">Akku-Protokoll exportieren</string>
     <string name="battery_log_export_desc">Das Protokoll als Textdatei speichern, um es mit dem Entwickler zu teilen (%1$d KB).</string>
     <string name="battery_log_clear">Akku-Protokoll löschen</string>

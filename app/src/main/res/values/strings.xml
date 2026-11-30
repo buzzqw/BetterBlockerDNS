@@ -515,8 +515,8 @@
     <string name="catalog_stevenblack_category_unified_desc">The classic unified hosts file: advertising, tracking and malware domains from reputable sources.</string>
     <string name="catalog_stevenblack_category_content_title">StevenBlack extensions</string>
     <string name="catalog_stevenblack_category_content_desc">Extension-only lists: stack as many as you like, on top of Unified or of a HaGeZi profile.</string>
-    <string name="battery_log">Battery diagnostic log</string>
-    <string name="battery_log_desc">Records once a minute, while protection is on, the battery level and what BBDNS did (CPU time, network wake-ups, packets). No domains, addresses or app names are saved. Turn it on, use the phone normally for a day, then export the log.</string>
+    <string name="battery_log">Developer diagnostics (battery log)</string>
+    <string name="battery_log_desc">Technical log for development and support; it is not needed for protection. While protection is on it records once a minute the battery level and technical counters (CPU time, network wake-ups, packets, database size). It never saves domains, addresses or app names. Leave it off unless the developer asks you to collect it.</string>
     <string name="battery_log_export">Export battery log</string>
     <string name="battery_log_export_desc">Save the log as a text file to share with the developer (%1$d KB).</string>
     <string name="battery_log_clear">Clear battery log</string>

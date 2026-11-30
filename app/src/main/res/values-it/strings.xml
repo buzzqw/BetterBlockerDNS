@@ -782,8 +782,8 @@
     <string name="common_undo">Annulla</string>
     <string name="home_more_show">Mostra</string>
     <string name="home_more_hide">Nascondi</string>
-    <string name="battery_log">Registro diagnostico batteria</string>
-    <string name="battery_log_desc">Registra una volta al minuto, mentre la protezione è attiva, il livello della batteria e cosa fa BBDNS (tempo CPU, risvegli di rete, pacchetti). Non salva domini, indirizzi né nomi di app. Attivalo, usa il telefono normalmente per un giorno, poi esporta il registro.</string>
+    <string name="battery_log">Diagnostica sviluppatore (registro batteria)</string>
+    <string name="battery_log_desc">Registro tecnico per sviluppo e assistenza: non serve alla protezione. Con la protezione attiva registra una volta al minuto il livello della batteria e contatori tecnici (tempo CPU, risvegli di rete, pacchetti, dimensione del database). Non salva mai domini, indirizzi o nomi di app. Lascialo disattivato salvo richiesta esplicita dello sviluppatore.</string>
     <string name="battery_log_export">Esporta registro batteria</string>
     <string name="battery_log_export_desc">Salva il registro come file di testo da condividere con lo sviluppatore (%1$d KB).</string>
     <string name="battery_log_clear">Cancella registro batteria</string>

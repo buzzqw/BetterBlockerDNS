@@ -240,7 +240,9 @@ Always-on protection must not drain the battery, so every layer is optimised:
   Streaming, calls, games and QUIC traffic are forwarded without a JNI call per
   packet.
 - **One lookup per connection.** The app that owns a connection is resolved
-  once and cached, and non-DNS traffic is logged once per connection.
+  once and cached. Non-DNS traffic is recorded once per destination every few
+  minutes, in batched database writes, and the destination name is never looked
+  up on the network.
 - **Compact blocklist index.** Lists are compiled into 64-bit hash sets, suffix
   sets, TLD sets and pre-compiled regexes. Millions of rules fit in little
   memory and each lookup is instant. Unchanged lists are not reloaded.

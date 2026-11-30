@@ -18,8 +18,6 @@
 package com.buzzqw.bbdns.service.firewall.rule
 
 import com.buzzqw.bbdns.core.logging.Logger
-import com.buzzqw.bbdns.core.utils.extensions.resolveIpToHostname
-import com.buzzqw.bbdns.domain.model.Log
 import com.buzzqw.bbdns.domain.usecase.log.LogUseCases
 import com.buzzqw.bbdns.domain.usecase.preferences.PreferencesUseCases
 import com.buzzqw.bbdns.service.firewall.model.FireWallModel

@@ -18,6 +18,7 @@
 package com.buzzqw.bbdns.core.utils.extensions
 
 import android.util.LruCache
+import com.buzzqw.bbdns.core.diagnostics.DiagnosticsCounters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.InetAddress
@@ -52,6 +53,7 @@ suspend fun String.resolveIpToHostname(): String? {
     }
 
     val hostname = withContext(Dispatchers.IO) {
+        DiagnosticsCounters.reverseDnsLookups.incrementAndGet()
         try {
             val resolved = InetAddress.getByName(address)
             if (resolved.hostName == address) null else resolved.hostName

@@ -30,6 +30,10 @@ interface LogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLog(log: Log)
 
+    /** One transaction for a whole batch: the callers write many rows at once. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLogs(logs: List<Log>)
+
     @Query("DELETE FROM logs WHERE id = :id")
     suspend fun deleteLogById(id: Int)
 

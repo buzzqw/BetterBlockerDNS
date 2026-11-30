@@ -24,6 +24,9 @@ interface LogRepository {
 
     suspend fun insertLog(log: Log)
 
+    /** Insert a batch in a single transaction. */
+    suspend fun insertLogs(logs: List<Log>)
+
     suspend fun deleteLogById(id: Int)
 
     suspend fun deleteLogs()

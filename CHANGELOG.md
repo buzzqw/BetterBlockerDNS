@@ -8,6 +8,42 @@ listed newest first.
 
 Entries dated before 2026-11-07 are kept from the project's earlier history.
 
+## 2026-11-30
+
+### Release 1.0.57
+- Version 1.0.57 lowers the battery and CPU cost of connection logging,
+  refreshes the notification less often with the screen off, checks protection
+  every 30 minutes instead of every 15, and makes the developer battery
+  diagnostic more useful. Protection and filtering behave as before.
+
+### The battery diagnostic log explains where the CPU goes
+- The battery diagnostic (off by default and meant for development) now also
+  records how many connection rows were written or skipped, how many new
+  connections were resolved, the size of the log database, memory and garbage
+  collection, and the radio signal.
+- It writes a detail line when a minute is unusually expensive and notes every
+  settings change, so an exported log can be compared between configurations.
+- The report script ranks the most expensive intervals, uses a realistic
+  battery figure when the phone's charge counter is noisy, and states clearly
+  that the "awake" time belongs to the whole phone, not to BBDNS.
+- This option is a developer tool: it is not needed for protection and you are
+  not invited to enable it. It still stores no domains, addresses or app names.
+
+### Connection logging uses much less battery
+- The app now saves the connections shown in the log screen in batches and no
+  longer looks up the name of every destination on the network. On phones that
+  open many short connections this cuts a large part of the app's CPU and disk
+  use. Every DNS query is still recorded, and each other destination appears at
+  most once every ten minutes.
+- The connection log database uses a lighter write mode: the last second of
+  log rows can be lost after a sudden power loss, but the app no longer waits
+  for the disk on every packet.
+- The safety check that restarts protection when Android stops it now runs
+  every 30 minutes instead of every 15. Recovery is still quick and the phone
+  wakes less often.
+- With the screen off the ongoing notification is refreshed every five minutes
+  instead of every 15 seconds. Nothing changes while you are using the phone.
+
 ## 2026-11-26
 
 ### Release 1.0.56

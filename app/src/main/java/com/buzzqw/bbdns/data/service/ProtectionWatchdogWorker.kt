@@ -19,6 +19,7 @@ package com.buzzqw.bbdns.data.service
 
 import com.buzzqw.bbdns.core.diagnostics.BatteryDiagnostics
 import android.content.Context
+import android.os.SystemClock
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -49,28 +50,39 @@ class ProtectionWatchdogWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        val started = SystemClock.elapsedRealtime()
+        // A run is cheap when protection is up, but it still has to be visible:
+        // the duration tells how much the periodic safety net costs.
+        fun report(detail: String) {
+            BatteryDiagnostics.event(
+                "watchdog_run",
+                "$detail ms=${SystemClock.elapsedRealtime() - started}",
+                applicationContext
+            )
+        }
+
         // Fast path: the service marks this as soon as it is up. Nothing to
         // read, nothing to write, nothing to restart.
         if (ProtectionState.isRunning) {
-            BatteryDiagnostics.event("watchdog_run", "down=0", applicationContext)
+            report("down=0")
             return Result.success()
         }
 
-        BatteryDiagnostics.event("watchdog_run", "down=1", applicationContext)
+        report("down=1")
         return try {
             preferencesUseCases.loadSettings.execute().fold(
                 ifSuccess = { settings ->
                     if (!settings.protectionEnabled) {
                         // The user turned protection off: stop the periodic
                         // check instead of waking the process for nothing.
-                        BatteryDiagnostics.event("watchdog_run", "reason=disabled", applicationContext)
+                        report("reason=disabled")
                         ProtectionWatchdog.cancel(applicationContext)
                         ProtectionDownNotification.clear(applicationContext)
                         return@fold
                     }
                     if (!VpnManager.permissionChecker(applicationContext)) {
                         Logger.warn("Protection watchdog: VPN permission missing, cannot restart")
-                        BatteryDiagnostics.event("watchdog_run", "reason=no_permission", applicationContext)
+                        report("reason=no_permission")
                         ProtectionDownNotification.show(applicationContext)
                         return@fold
                     }
@@ -89,12 +101,12 @@ class ProtectionWatchdogWorker @AssistedInject constructor(
             // would only loop: wait for the next periodic run (or the system
             // Always-on VPN) instead.
             Logger.warn("Protection watchdog: background start not allowed: ${e.message}")
-            BatteryDiagnostics.event("watchdog_run", "reason=background_denied", applicationContext)
+            report("reason=background_denied")
             ProtectionDownNotification.show(applicationContext)
             Result.success()
         } catch (e: Exception) {
             Logger.error("Protection watchdog error: ${e.message}", e)
-            BatteryDiagnostics.event("watchdog_run", "reason=error", applicationContext)
+            report("reason=error")
             Result.retry()
         }
     }

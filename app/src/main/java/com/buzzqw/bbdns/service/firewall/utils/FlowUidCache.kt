@@ -19,6 +19,7 @@ package com.buzzqw.bbdns.service.firewall.utils
 
 import android.os.SystemClock
 import android.util.LruCache
+import com.buzzqw.bbdns.core.diagnostics.DiagnosticsCounters
 import com.buzzqw.bbdns.service.firewall.model.FireWallModel
 
 /**
@@ -71,6 +72,7 @@ object FlowUidCache {
             }
         }
 
+        DiagnosticsCounters.flowResolves.incrementAndGet()
         val uid = lookupUid()
         synchronized(flows) {
             flows.put(key, FlowEntry(uid, SystemClock.elapsedRealtime()))

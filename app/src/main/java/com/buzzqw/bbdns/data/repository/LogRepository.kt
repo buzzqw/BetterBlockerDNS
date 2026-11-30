@@ -30,13 +30,17 @@ class LogRepositoryImpl @Inject constructor(
 
     private val insertCounter = AtomicInteger(0)
 
-    override suspend fun insertLog(log: Log) {
-        provider.logDao().insertLog(log)
+    override suspend fun insertLog(log: Log) = insertLogs(listOf(log))
+
+    override suspend fun insertLogs(logs: List<Log>) {
+        if (logs.isEmpty()) return
+        provider.logDao().insertLogs(logs)
 
         // Keep the database bounded: prune old entries and cap the total size.
-        // Running this every 200 inserts keeps the cost negligible during normal
-        // browsing while preventing the multi-GB log database reported upstream.
-        if (insertCounter.incrementAndGet() % 200 == 0) {
+        // The check runs once every 200 inserted rows, not once per row, so a
+        // batch pays for it at most once.
+        val before = insertCounter.getAndAdd(logs.size)
+        if ((before + logs.size) / PRUNE_EVERY_ROWS != before / PRUNE_EVERY_ROWS) {
             val cutoff = System.currentTimeMillis() - LOG_RETENTION_MS
             provider.logDao().deleteLogsOlderThan(cutoff)
             provider.logDao().trimToLatest(MAX_LOG_ROWS)
@@ -44,6 +48,7 @@ class LogRepositoryImpl @Inject constructor(
     }
 
     private companion object {
+        const val PRUNE_EVERY_ROWS = 200
         const val LOG_RETENTION_MS = 7L * 24 * 60 * 60 * 1000
         const val MAX_LOG_ROWS = 5000
     }

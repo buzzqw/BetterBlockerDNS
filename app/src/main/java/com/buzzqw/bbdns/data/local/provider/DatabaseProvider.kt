@@ -18,6 +18,7 @@ package com.buzzqw.bbdns.data.local.provider
 
 import android.app.Application
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.buzzqw.bbdns.core.utils.constants.AppConstants
@@ -109,6 +110,16 @@ class DatabaseProvider(private val application: Application) {
             AppDatabase::class.java,
             AppConstants.DatabaseConstants.DATABASE_NAME)
             .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_8, MIGRATION_8_9, MIGRATION_9_10)
+            // The database holds the connection log only: WAL with NORMAL
+            // synchronous is the recommended pairing and avoids an fsync per
+            // insert. Losing the last second of log rows after a power cut is
+            // acceptable; making the packet path wait for the disk is not.
+            .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onOpen(db: SupportSQLiteDatabase) {
+                    db.execSQL("PRAGMA synchronous = NORMAL")
+                }
+            })
             .build()
     }
 

@@ -36,4 +36,15 @@ class AddLog @Inject constructor(
             Result.Failure(Error.ServerError(e.message ?: "Error while adding log $log"))
         }
     }
+
+    /** Write a batch in one database transaction. */
+    suspend fun execute(logs: List<Log>): Result<Unit, Error> {
+        if (logs.isEmpty()) return Result.Success(Unit)
+        return try {
+            logRepository.insertLogs(logs)
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            Result.Failure(Error.ServerError(e.message ?: "Error while adding ${logs.size} logs"))
+        }
+    }
 }

@@ -777,8 +777,8 @@
     <string name="common_undo">Desfazer</string>
     <string name="home_more_show">Mostrar</string>
     <string name="home_more_hide">Ocultar</string>
-    <string name="battery_log">Registro de diagnóstico da bateria</string>
-    <string name="battery_log_desc">Registra uma vez por minuto, com a proteção ativa, o nível da bateria e o que o BBDNS faz (tempo de CPU, despertares de rede, pacotes). Não salva domínios, endereços nem nomes de apps. Ative, use o telefone normalmente por um dia e depois exporte o registro.</string>
+    <string name="battery_log">Diagnóstico do desenvolvedor (registro da bateria)</string>
+    <string name="battery_log_desc">Registro técnico para desenvolvimento e suporte; não é necessário para a proteção. Com a proteção ativa, registra uma vez por minuto o nível da bateria e contadores técnicos (tempo de CPU, despertares de rede, pacotes, tamanho do banco de dados). Nunca salva domínios, endereços nem nomes de apps. Deixe desativado, a menos que o desenvolvedor peça.</string>
     <string name="battery_log_export">Exportar registro da bateria</string>
     <string name="battery_log_export_desc">Salva o registro como arquivo de texto para compartilhar com o desenvolvedor (%1$d KB).</string>
     <string name="battery_log_clear">Limpar registro da bateria</string>

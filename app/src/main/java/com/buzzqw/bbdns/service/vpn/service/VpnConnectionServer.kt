@@ -28,6 +28,7 @@ import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import com.buzzqw.bbdns.service.vpn.network.util.NetworkConstants
 import com.buzzqw.bbdns.core.diagnostics.BatteryDiagnostics
+import com.buzzqw.bbdns.core.diagnostics.DiagnosticsConfig
 import com.buzzqw.bbdns.core.logging.Logger
 import com.buzzqw.bbdns.data.service.ProtectionWatchdog
 import com.buzzqw.bbdns.domain.model.Application
@@ -58,8 +59,14 @@ import kotlinx.coroutines.*
 import javax.inject.Inject
 import kotlin.coroutines.coroutineContext
 
-/** How often the foreground counters are refreshed (was 5 s). */
+/** How often the foreground counters are refreshed while the screen is on. */
 private const val NOTIFICATION_REFRESH_MS = 15_000L
+/**
+ * With the screen off nobody sees the notification, so the loop only checks
+ * for an expired pause every few minutes instead of waking the process every
+ * 15 seconds. It still catches a pause that ends while the phone is asleep.
+ */
+private const val NOTIFICATION_REFRESH_SCREEN_OFF_MS = 5 * 60_000L
 /** How often the notification settings are re-read. */
 private const val SETTINGS_REFRESH_MS = 5 * 60_000L
 
@@ -414,12 +421,7 @@ class VpnConnectionServer : Service(), CoroutineScope by MainScope(), AppChangeC
         runBlocking {
             preferencesUseCases.loadSettings.execute().fold(
                 ifSuccess = {
-                    diagnosticsConfig = "doh=${if (it.dohEnabled) 1 else 0}" +
-                        " speed_notif=${if (it.networkSpeedMonitor) 1 else 0}" +
-                        " logs=${if (it.logs) 1 else 0}" +
-                        " detailed_logs=${if (it.detailedLogs) 1 else 0}" +
-                        " screen_off_block=${if (it.blockWifiWhenScreenOff || it.blockCellularWhenScreenOff) 1 else 0}" +
-                        " permanent_notif=${if (it.permanentNotification) 1 else 0}"
+                    diagnosticsConfig = DiagnosticsConfig.describe(it)
                     dnsServerV4 = it.dnsServer1
                     dnsServerV4Alt = it.dnsServer2
                     dnsServerV6 = it.dnsServer1v6
@@ -472,13 +474,14 @@ class VpnConnectionServer : Service(), CoroutineScope by MainScope(), AppChangeC
             var settingsLoadedAt = 0L
             val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
             while (isActive) {
-                delay(NOTIFICATION_REFRESH_MS)
+                val interactive = powerManager?.isInteractive != false
+                delay(if (interactive) NOTIFICATION_REFRESH_MS else NOTIFICATION_REFRESH_SCREEN_OFF_MS)
                 if (isShuttingDown || !ProtectionState.isRunning) break
                 // Catch a pause that expired while the device was asleep.
                 ProtectionPause.resumeIfExpired()
                 // Nobody sees the notification with the screen off; it is
                 // brought up to date on the first tick after the screen is on.
-                if (powerManager?.isInteractive == false) continue
+                if (!interactive) continue
                 // Only re-post when the counters or the pause changed: saves
                 // battery and avoids re-alerting the user.
                 val snapshot = FirewallCounters.snapshot() to ProtectionState.pausedUntil.value
