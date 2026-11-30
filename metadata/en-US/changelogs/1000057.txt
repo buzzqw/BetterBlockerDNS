@@ -1,0 +1,1 @@
+Version 1.0.57 lowers the battery and CPU cost of connection logging, refreshes the notification less often with the screen off, checks protection every 30 minutes instead of every 15, and makes the developer battery diagnostic more useful. Protection and filtering behave as before.
