@@ -19,6 +19,7 @@ package com.buzzqw.bbdns.data.service
 
 import com.buzzqw.bbdns.core.diagnostics.BatteryDiagnostics
 import android.content.Context
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -68,7 +69,8 @@ class ProtectionWatchdogWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        report("down=1")
+        val batteryRestricted = isBatteryRestricted()
+        report("down=1 bopt=${if (batteryRestricted) 1 else 0}")
         return try {
             preferencesUseCases.loadSettings.execute().fold(
                 ifSuccess = { settings ->
@@ -79,6 +81,14 @@ class ProtectionWatchdogWorker @AssistedInject constructor(
                         ProtectionWatchdog.cancel(applicationContext)
                         ProtectionDownNotification.clear(applicationContext)
                         return@fold
+                    }
+                    if (settings.stabilityTipDismissed && batteryRestricted) {
+                        // Protection really dropped and Android still restricts
+                        // BBDNS: the dismissed "keep protection always on" tip
+                        // is relevant again, so show it on the next app open.
+                        preferencesUseCases.saveSettings.execute(
+                            settings.copy(stabilityTipDismissed = false)
+                        )
                     }
                     if (!VpnManager.permissionChecker(applicationContext)) {
                         Logger.warn("Protection watchdog: VPN permission missing, cannot restart")
@@ -109,5 +119,12 @@ class ProtectionWatchdogWorker @AssistedInject constructor(
             report("reason=error")
             Result.retry()
         }
+    }
+
+    private fun isBatteryRestricted(): Boolean = try {
+        applicationContext.getSystemService(PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(applicationContext.packageName) == false
+    } catch (e: Exception) {
+        false
     }
 }

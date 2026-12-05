@@ -8,6 +8,20 @@ listed newest first.
 
 Entries dated before 2026-11-07 are kept from the project's earlier history.
 
+## 2026-12-05
+
+### Faster secure DNS after switching networks, clearer help when protection stops
+- After switching between Wi-Fi and mobile data, secure DNS (DoH) queries no
+  longer stall on the old network's connection and fall back to plain DNS:
+  BBDNS opens a fresh secure connection right away.
+- When Android stops BBDNS and the app cannot restart it by itself, the
+  "Protection is off" notification now has buttons for the battery and
+  Always-on VPN settings, and the "Keep protection always on" tip on the home
+  screen comes back if it had been dismissed while the app is still
+  battery-restricted.
+- The developer battery diagnostic notes whether the app was
+  battery-restricted when protection was found down.
+
 ## 2026-11-30
 
 ### Release 1.0.57

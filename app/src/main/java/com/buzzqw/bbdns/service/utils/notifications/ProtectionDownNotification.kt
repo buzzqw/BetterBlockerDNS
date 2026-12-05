@@ -22,6 +22,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.buzzqw.bbdns.R
@@ -70,6 +71,18 @@ object ProtectionDownNotification {
                         .bigText(context.getString(R.string.notification_protection_down_desc))
                 )
                 .setContentIntent(contentIntent)
+                // Background restarts fail mostly because Android restricts the
+                // app: offer the two settings that let the system keep it alive.
+                .addAction(
+                    0,
+                    context.getString(R.string.home_stability_battery),
+                    settingsIntent(context, 1, Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                )
+                .addAction(
+                    0,
+                    context.getString(R.string.home_stability_always_on),
+                    settingsIntent(context, 2, Settings.ACTION_VPN_SETTINGS)
+                )
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 // Re-posted every watchdog run: refresh it, do not alert again.
@@ -80,6 +93,14 @@ object ProtectionDownNotification {
             Logger.error("Cannot show protection down notification: ${e.message}")
         }
     }
+
+    private fun settingsIntent(context: Context, requestCode: Int, action: String): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            requestCode,
+            Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
     /** Protection is running again: the warning is no longer true. */
     fun clear(context: Context) {

@@ -211,6 +211,10 @@ class TunnelManager(
                 val contextPtrSnapshot = contextPtr
                 if (contextPtrSnapshot != 0L) {
                     jni_clear_sessions(contextPtrSnapshot)
+                    // The pooled DoH connection belongs to the old network: after a
+                    // Wi-Fi/mobile switch it is dead, and the next queries would wait
+                    // for its timeout and fall back to plain DNS. Open a fresh one.
+                    dohClient.connectionPool.evictAll()
                 } else {
                     Logger.warn("Cannot clear sessions: TunnelManager not properly initialized")
                 }
