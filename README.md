@@ -74,8 +74,9 @@ Official APKs are built by GitHub Actions from the tagged source and signed
 with the project key. Updates install over the previous version and keep your
 settings.
 
-A Google Play version is coming soon: once it is published there, installing
-from the store also stops Android from asking to scan the APK at every update.
+A Google Play version is coming soon. Every release is already published on
+the Play closed test, with the same version as GitHub: installing from the
+store also stops Android from asking to scan the APK at every update.
 
 ### Become a tester
 
@@ -250,7 +251,9 @@ Always-on protection must not drain the battery, so every layer is optimised:
   refreshing, and the home screen stops sampling CPU, battery and history in
   the background.
 - **DNS over HTTPS cache.** Answers are reused for 60 seconds and connections
-  are kept alive, so repeated queries avoid a new TLS handshake.
+  are kept alive, so repeated queries avoid a new TLS handshake. After a
+  Wi-Fi/mobile switch the old connection is dropped at once, so queries do not
+  wait for it to time out.
 - **Light logging.** Release builds write only warnings and errors to the
   system log.
 
@@ -265,9 +268,14 @@ cost of protection at any time.
 blocked* on the home screen, or from the log. *Why was this blocked?* shows
 the list that blocked it. A less aggressive profile also helps.
 
-**Protection turns off by itself.** Enable *Always-on VPN* for BBDNS in
-Android settings and remove its battery restrictions; see
-[dontkillmyapp.com](https://dontkillmyapp.com) for your phone brand.
+**Protection turns off by itself.** Some phones stop background apps even
+while charging (Xiaomi, Samsung, Huawei, OnePlus…). BBDNS checks every 30
+minutes and restarts protection, but Android refuses that restart while the app
+is battery-restricted: in that case a *Protection is off* notification appears,
+with buttons that open the battery and *Always-on VPN* settings. Enable
+*Always-on VPN* for BBDNS and remove its battery restrictions (on Xiaomi also
+allow *Autostart*); see [dontkillmyapp.com](https://dontkillmyapp.com) for your
+phone brand.
 
 **Ads still appear.** Turn off *Private DNS* in Android settings and the
 *Secure DNS* option inside Chrome, Brave or Firefox: both resolve names without
@@ -325,9 +333,10 @@ to debug signing, which is what F-Droid and other external builders use.
 - The version lives in `version.properties`. To release, run
   `./gradlew bumpVersion`, add the notes to `CHANGELOG.md`, commit, and push a
   tag such as `v1.0.34`.
-- The **Release** workflow then builds the APK signed with the project key,
-  checks the signing certificate and the version, and publishes the GitHub
-  release with the notes of that version.
+- The **Release** workflow then builds the APK and the app bundle signed with
+  the project key, checks the signing certificate and the version, and
+  publishes the GitHub release with both files and the notes of that version.
+  The same bundle is uploaded to the Google Play testing tracks.
 - Once the release is published, `scripts/email_release_link.sh` emails the
   maintainer the link to it and its notes, without attachments.
 - `scripts/build_release.sh` builds the same signed package locally, only when

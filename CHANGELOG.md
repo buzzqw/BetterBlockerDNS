@@ -15,6 +15,11 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
   Wi-Fi and mobile data, and helps you keep protection on when Android stops
   the app in the background. Filtering behaves as before.
 
+### The README explains what to do when protection stops
+- The troubleshooting section explains why protection can stop on some phones
+  and what the new notification buttons do, and the install section says that
+  every release is also on the Google Play closed test.
+
 ### Faster secure DNS after switching networks, clearer help when protection stops
 - After switching between Wi-Fi and mobile data, secure DNS (DoH) queries no
   longer stall on the old network's connection and fall back to plain DNS:
