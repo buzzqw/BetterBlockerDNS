@@ -1,0 +1,1 @@
+Version 1.0.58 reconnects secure DNS right away after switching between Wi-Fi and mobile data, and helps you keep protection on when Android stops the app in the background.

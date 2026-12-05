@@ -10,6 +10,11 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-05
 
+### Release 1.0.58
+- Version 1.0.58 reconnects secure DNS right away after switching between
+  Wi-Fi and mobile data, and helps you keep protection on when Android stops
+  the app in the background. Filtering behaves as before.
+
 ### Faster secure DNS after switching networks, clearer help when protection stops
 - After switching between Wi-Fi and mobile data, secure DNS (DoH) queries no
   longer stall on the old network's connection and fall back to plain DNS:
