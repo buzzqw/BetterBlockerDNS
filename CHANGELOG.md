@@ -10,6 +10,12 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-17
 
+### Block or allow several domains at once from the logs
+- In the traffic log, touch and hold a domain to start selecting. You can then
+  select more domains and allow or block all of them with one tap, without
+  opening the rule screens one domain at a time. The selection bar only appears
+  while you are using it, so the default log view stays simple.
+
 ### Protection returns sooner when battery limits stop the app
 - When Android's battery optimization is not ignoring BBDNS, the periodic
   check that restarts protection after the system stops it now runs every

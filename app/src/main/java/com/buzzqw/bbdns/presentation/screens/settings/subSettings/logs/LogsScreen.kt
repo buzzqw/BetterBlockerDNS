@@ -33,14 +33,18 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,10 +79,13 @@ import com.buzzqw.bbdns.domain.model.Log
 import com.buzzqw.bbdns.presentation.components.material.MaterialPlaceholder
 import com.buzzqw.bbdns.presentation.components.material.MaterialScaffold
 import com.buzzqw.bbdns.presentation.screens.home.components.SearchBar
+import com.buzzqw.bbdns.presentation.screens.settings.subSettings.logs.viewModel.BulkDomainResult
+import com.buzzqw.bbdns.presentation.screens.settings.subSettings.logs.viewModel.BulkDomainRules
 import com.buzzqw.bbdns.presentation.screens.settings.subSettings.logs.viewModel.LogsViewModel
 import com.buzzqw.bbdns.presentation.screens.settings.viewModel.SettingsViewModel
 import com.buzzqw.bbdns.service.firewall.utils.Port
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -107,6 +114,29 @@ fun LogsScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val filteredLogs = logsViewModel.filteredLogs.collectAsState()
+    val bulkResult by logsViewModel.bulkResult.collectAsState()
+
+    LaunchedEffect(bulkResult) {
+        val result = bulkResult ?: return@LaunchedEffect
+        val message = when (result) {
+            is BulkDomainResult.Allowed -> if (result.count == 0) {
+                context.getString(R.string.logs_bulk_no_change)
+            } else {
+                context.resources.getQuantityString(
+                    R.plurals.logs_bulk_allowed, result.count, result.count
+                )
+            }
+            is BulkDomainResult.Blocked -> if (result.count == 0) {
+                context.getString(R.string.logs_bulk_no_change)
+            } else {
+                context.resources.getQuantityString(
+                    R.plurals.logs_bulk_blocked, result.count, result.count
+                )
+            }
+        }
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        logsViewModel.clearBulkResult()
+    }
 
     val exportedMessage = stringResource(R.string.logs_export_done)
     val exportFailedMessage = stringResource(R.string.logs_export_failed)
@@ -167,7 +197,9 @@ fun LogsScreen(
                     context = context,
                     navController = navController,
                     detailed = detailedLogs,
-                    onBlockedClick = onBlockedClick
+                    onBlockedClick = onBlockedClick,
+                    onBulkAllow = { logsViewModel.allowDomains(it) },
+                    onBulkBlock = { logsViewModel.blockDomains(it) }
                 )
                 1 -> StatsSection(networkStats = networkStats.value)
             }
@@ -305,13 +337,16 @@ fun RowScope.SectionButton(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrafficSection(
     logs: List<List<Log>>,
     context: Context,
     navController: NavController,
     detailed: Boolean = false,
-    onBlockedClick: ((Log) -> Unit)? = null
+    onBlockedClick: ((Log) -> Unit)? = null,
+    onBulkAllow: (List<String>) -> Unit = {},
+    onBulkBlock: (List<String>) -> Unit = {}
 ) {
     var filter by rememberSaveable { mutableIntStateOf(0) }
     val shown = remember(logs, filter) {
@@ -324,28 +359,65 @@ fun TrafficSection(
         }
     }
 
+    // Selection is only active while the user is picking domains: the default
+    // log view keeps its simple look.
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf(emptySet<Int>()) }
+    val selectableIds = remember(shown) {
+        shown.flatten().filter { it.selectableDomain() != null }.map { it.id }.toSet()
+    }
+    val selectedDomains = remember(shown, selectedIds) {
+        shown.flatten()
+            .filter { it.id in selectedIds }
+            .mapNotNull { it.selectableDomain() }
+            .distinct()
+    }
+    val allSelected = selectableIds.isNotEmpty() && selectableIds.all { it in selectedIds }
+    val exitSelection = {
+        selectionMode = false
+        selectedIds = emptySet()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
-                R.string.logs_filter_all,
-                R.string.logs_filter_dns,
-                R.string.logs_filter_packets,
-                R.string.logs_filter_blocked,
-            ).forEachIndexed { index, label ->
-                FilterChip(
-                    selected = filter == index,
-                    onClick = { filter = index },
-                    label = { Text(stringResource(label)) },
-                )
+        if (selectionMode) {
+            BulkSelectionBar(
+                selectedCount = selectedDomains.size,
+                allSelected = allSelected,
+                hasSelection = selectedDomains.isNotEmpty(),
+                onToggleAll = { selectedIds = if (allSelected) emptySet() else selectableIds },
+                onAllow = {
+                    if (selectedDomains.isNotEmpty()) onBulkAllow(selectedDomains)
+                    exitSelection()
+                },
+                onBlock = {
+                    if (selectedDomains.isNotEmpty()) onBulkBlock(selectedDomains)
+                    exitSelection()
+                },
+                onCancel = exitSelection
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    R.string.logs_filter_all,
+                    R.string.logs_filter_dns,
+                    R.string.logs_filter_packets,
+                    R.string.logs_filter_blocked,
+                ).forEachIndexed { index, label ->
+                    FilterChip(
+                        selected = filter == index,
+                        onClick = { filter = index },
+                        label = { Text(stringResource(label)) },
+                    )
+                }
             }
         }
 
@@ -374,9 +446,78 @@ fun TrafficSection(
                         context = context,
                         navController = navController,
                         detailed = detailed,
-                        onBlockedClick = onBlockedClick
+                        onBlockedClick = onBlockedClick,
+                        selectionMode = selectionMode,
+                        selectedIds = selectedIds,
+                        onToggleSelection = { log ->
+                            selectedIds = if (log.id in selectedIds) {
+                                selectedIds - log.id
+                            } else {
+                                selectedIds + log.id
+                            }
+                        },
+                        onLongPressLog = { log ->
+                            if (log.selectableDomain() != null) {
+                                selectionMode = true
+                                if (log.id !in selectedIds) selectedIds = selectedIds + log.id
+                            }
+                        }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BulkSelectionBar(
+    selectedCount: Int,
+    allSelected: Boolean,
+    hasSelection: Boolean,
+    onToggleAll: () -> Unit,
+    onAllow: () -> Unit,
+    onBlock: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.logs_bulk_selected, selectedCount),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = onToggleAll,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(stringResource(if (allSelected) R.string.logs_bulk_select_none else R.string.logs_bulk_select_all))
+            }
+            TextButton(
+                onClick = onAllow,
+                enabled = hasSelection,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(stringResource(R.string.common_allow))
+            }
+            TextButton(
+                onClick = onBlock,
+                enabled = hasSelection,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(stringResource(R.string.logs_bulk_block))
+            }
+            IconButton(onClick = onCancel) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.logs_bulk_cancel))
             }
         }
     }
@@ -444,6 +585,10 @@ private fun Log.isDnsLog(): Boolean =
     destinationPort == "53" ||
         sourcePort == "53" ||
         packetStatus == FirewallResult.DNS_BLOCKED
+
+/** The domain a log row can turn into an allow/block rule, if it has one. */
+private fun Log.selectableDomain(): String? =
+    destinationAddress?.let(BulkDomainRules::normalize)
 
 @Composable
 fun DnsRequestsSection(
@@ -550,7 +695,11 @@ fun LogGroupCard(
     includeHeader: Boolean = true,
     navController: NavController,
     detailed: Boolean = false,
-    onBlockedClick: ((Log) -> Unit)? = null
+    onBlockedClick: ((Log) -> Unit)? = null,
+    selectionMode: Boolean = false,
+    selectedIds: Set<Int> = emptySet(),
+    onToggleSelection: ((Log) -> Unit)? = null,
+    onLongPressLog: ((Log) -> Unit)? = null
 ) {
     val application = context.uidToApplication(logGroup.first().packageID)
     val iconBitmap = application?.getApplicationIcon(
@@ -578,7 +727,16 @@ fun LogGroupCard(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
             }
-            LogDetails(logGroup, navController, detailed, onBlockedClick)
+            LogDetails(
+                logGroup,
+                navController,
+                detailed,
+                onBlockedClick,
+                selectionMode = selectionMode,
+                selectedIds = selectedIds,
+                onToggleSelection = onToggleSelection,
+                onLongPressLog = onLongPressLog
+            )
         }
     }
 }
@@ -611,12 +769,17 @@ fun ApplicationHeader(appName: String, appIcon: androidx.compose.ui.graphics.Ima
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LogDetails(
     logs: List<Log>,
     navController: NavController,
     detailed: Boolean = false,
-    onBlockedClick: ((Log) -> Unit)? = null
+    onBlockedClick: ((Log) -> Unit)? = null,
+    selectionMode: Boolean = false,
+    selectedIds: Set<Int> = emptySet(),
+    onToggleSelection: ((Log) -> Unit)? = null,
+    onLongPressLog: ((Log) -> Unit)? = null
 ) {
     Column(
         modifier = Modifier.clip(RoundedCornerShape(10.dp))
@@ -629,17 +792,41 @@ fun LogDetails(
             }
 
             val explainBlock = onBlockedClick != null && log.canExplainBlock()
+            val selectable = onLongPressLog != null && log.selectableDomain() != null
+            val selected = selectionMode && log.id in selectedIds
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(color = MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(
+                    .background(
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        }
+                    )
+                    .combinedClickable(
                         onClickLabel = stringResource(
-                            if (explainBlock) R.string.block_reason_title else R.string.logs_open_details
-                        )
+                            if (explainBlock && !selectionMode) {
+                                R.string.block_reason_title
+                            } else {
+                                R.string.logs_open_details
+                            }
+                        ),
+                        onLongClickLabel = if (selectable) {
+                            stringResource(R.string.logs_bulk_select_domain)
+                        } else {
+                            null
+                        },
+                        onLongClick = if (selectable) {
+                            { onLongPressLog.invoke(log) }
+                        } else {
+                            null
+                        }
                     ) {
-                        if (explainBlock) {
-                            onBlockedClick?.invoke(log)
+                        if (selectionMode) {
+                            if (selectable) onToggleSelection?.invoke(log)
+                        } else if (explainBlock) {
+                            onBlockedClick.invoke(log)
                         } else {
                             navController.safeNavigate(LogRoutes.Packet.createRoute(log.id))
                         }
@@ -653,6 +840,23 @@ fun LogDetails(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    if (selectionMode && selectable) {
+                        Icon(
+                            imageVector = if (selected) {
+                                Icons.Rounded.CheckCircle
+                            } else {
+                                Icons.Rounded.RadioButtonUnchecked
+                            },
+                            contentDescription = null,
+                            tint = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
                     Text(
                         color = color,
                         text = (log.destinationPort.toIntOrNull()?.let { Port.getServiceName(it) } ?: log.destinationPort).uppercase(Locale.ROOT),

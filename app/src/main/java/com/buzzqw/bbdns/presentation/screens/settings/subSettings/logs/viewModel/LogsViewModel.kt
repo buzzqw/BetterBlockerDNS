@@ -25,9 +25,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buzzqw.bbdns.core.utils.extensions.getAppNameFromPackage
 import com.buzzqw.bbdns.core.utils.extensions.toFormattedDateTime
+import com.buzzqw.bbdns.core.logging.Logger
 import com.buzzqw.bbdns.core.utils.extensions.uidToApplication
+import com.buzzqw.bbdns.data.cache.DomainCacheService
 import com.buzzqw.bbdns.domain.model.Log
 import com.buzzqw.bbdns.domain.model.NetworkStatsState
+import com.buzzqw.bbdns.presentation.config
+import com.buzzqw.bbdns.presentation.screens.settings.subSettings.dns.hosts.HostState
 import com.buzzqw.bbdns.presentation.screens.settings.subSettings.logs.LogCsv
 import com.buzzqw.bbdns.domain.usecase.log.LogUseCases
 import com.buzzqw.bbdns.service.firewall.model.FirewallResult
@@ -35,6 +39,7 @@ import com.buzzqw.bbdns.service.firewall.utils.FirewallStatus
 import com.buzzqw.bbdns.service.utils.manager.FirewallManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +48,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import com.buzzqw.bbdns.core.utils.PerformanceMonitor
@@ -51,6 +57,7 @@ import com.buzzqw.bbdns.core.utils.PerformanceMonitor
 class LogsViewModel @Inject constructor(
     private val logsUseCases: LogUseCases,
     private val firewallManager: FirewallManager,
+    private val domainCacheService: DomainCacheService,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
     private val _logs: MutableState<List<List<Log>>> = mutableStateOf(emptyList())
@@ -65,6 +72,9 @@ class LogsViewModel @Inject constructor(
     private val _networkStats = MutableStateFlow(NetworkStatsState())
     val networkStats: StateFlow<NetworkStatsState> = _networkStats.asStateFlow()
 
+    private val _bulkResult = MutableStateFlow<BulkDomainResult?>(null)
+    val bulkResult: StateFlow<BulkDomainResult?> = _bulkResult.asStateFlow()
+
     private var sessionStartTime: Long? = null
     
     // Performance optimization: Cache for statistics calculations
@@ -78,6 +88,52 @@ class LogsViewModel @Inject constructor(
     init {
         getLogs()
         observeFirewallStatus()
+    }
+
+    /** Adds allow rules for the domains selected in the logs screen. */
+    fun allowDomains(domains: Collection<String>) =
+        applyBulkDomains(domains, HostState.ALLOW, BulkDomainRules.ALLOW_TITLE)
+
+    /** Adds block rules for the domains selected in the logs screen. */
+    fun blockDomains(domains: Collection<String>) =
+        applyBulkDomains(domains, HostState.DENY, BulkDomainRules.BLOCK_TITLE)
+
+    fun clearBulkResult() {
+        _bulkResult.value = null
+    }
+
+    private fun applyBulkDomains(domains: Collection<String>, state: HostState, title: String) {
+        val values = domains.mapNotNull(BulkDomainRules::normalize).distinct()
+        if (values.isEmpty()) {
+            _bulkResult.value = if (state == HostState.ALLOW) {
+                BulkDomainResult.Allowed(0)
+            } else {
+                BulkDomainResult.Blocked(0)
+            }
+            return
+        }
+        viewModelScope.launch {
+            val changed = withContext(Dispatchers.IO) {
+                val exceptions = config.hosts.exceptions
+                val count = BulkDomainRules.apply(exceptions, values, state, title)
+                if (count > 0) {
+                    config.save()
+                    domainCacheService.invalidateCache()
+                    Logger.info(
+                        "Logs: ${if (state == HostState.ALLOW) "allowed" else "blocked"} $count domain(s)"
+                    )
+                }
+                count
+            }
+            if (changed > 0) {
+                withContext(Dispatchers.Main) { domainCacheService.forceRefresh() }
+            }
+            _bulkResult.value = if (state == HostState.ALLOW) {
+                BulkDomainResult.Allowed(changed)
+            } else {
+                BulkDomainResult.Blocked(changed)
+            }
+        }
     }
 
     fun deleteLogs() {

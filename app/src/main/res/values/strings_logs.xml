@@ -11,6 +11,23 @@
     <string name="logs_session_since_started">Since protection started</string>
     <string name="logs_session_inactive">Protection inactive</string>
 
+    <!-- Bulk allow/block from the logs -->
+    <string name="logs_bulk_selected">%1$d selected</string>
+    <string name="logs_bulk_select_all">All</string>
+    <string name="logs_bulk_select_none">None</string>
+    <string name="logs_bulk_select_domain">Select domain</string>
+    <string name="logs_bulk_block">Block</string>
+    <string name="logs_bulk_cancel">Cancel selection</string>
+    <string name="logs_bulk_no_change">No rules changed</string>
+    <plurals name="logs_bulk_allowed">
+        <item quantity="one">%1$d domain allowed</item>
+        <item quantity="other">%1$d domains allowed</item>
+    </plurals>
+    <plurals name="logs_bulk_blocked">
+        <item quantity="one">%1$d domain blocked</item>
+        <item quantity="other">%1$d domains blocked</item>
+    </plurals>
+
     <!-- Packet details -->
     <string name="packet_protection_status">Protection status</string>
     <string name="packet_status_allowed">Allowed</string>
