@@ -10,6 +10,12 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-17
 
+### Checks against IPv6 tunnel problems
+- Added automatic checks that keep the tunnel size used by the app and by the
+  filtering engine consistent and that keep IPv6 traffic out of the tunnel while
+  IPv6 filtering is not implemented. This prevents broken connections on IPv6
+  networks after future app changes.
+
 ### Block or allow several domains at once from the logs
 - In the traffic log, touch and hold a domain to start selecting. You can then
   select more domains and allow or block all of them with one tap, without
