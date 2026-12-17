@@ -8,6 +8,14 @@ listed newest first.
 
 Entries dated before 2026-11-07 are kept from the project's earlier history.
 
+## 2026-12-17
+
+### Faster DNS failures during network outages
+- When both secure DNS (DoH) and the plain DNS fallback cannot be reached
+  because the network is down, BBDNS no longer repeats the plain lookup a
+  second time. Queries fail faster during mobile outages, use less battery
+  and the developer battery report now counts only real secure DNS failures.
+
 ## 2026-12-05
 
 ### Release 1.0.58

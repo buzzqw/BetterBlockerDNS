@@ -527,29 +527,21 @@ class TunnelManager(
             }
         }
 
-        dohRequests.incrementAndGet()
-        val response = try {
-            if (!dohBreaker.allowRequest()) {
-                // The endpoint has been failing: skip the timeout and ask the
-                // plain resolver straight away.
-                Logger.warn("DoH: paused after ${dohBreaker.failureCount()} failures; using plain DNS")
-                fetchPlainDns(query)
-            } else {
-                try {
-                    fetchDohWithRetry(endpoint, query).also { dohBreaker.recordSuccess() }
-                } catch (e: Exception) {
-                    dohBreaker.recordFailure()
-                    throw e
-                }
-            }
-        } catch (e: Exception) {
-            dohFailures.incrementAndGet()
-            Logger.warn("DoH: ${e.message}; falling back to plain DNS")
+        val response = if (!dohBreaker.allowRequest()) {
+            // The endpoint has been failing: skip the timeout and ask the
+            // plain resolver straight away. A plain-DNS failure is not a DoH
+            // failure and must not be retried a second time.
+            Logger.warn("DoH: paused after ${dohBreaker.failureCount()} failures; using plain DNS")
+            plainDnsOrServFail(query)
+        } else {
+            dohRequests.incrementAndGet()
             try {
-                fetchPlainDns(query)
-            } catch (fallback: Exception) {
-                Logger.warn("DoH/plain DNS fallback failed: ${fallback.message}")
-                servFail(query)
+                fetchDohWithRetry(endpoint, query).also { dohBreaker.recordSuccess() }
+            } catch (e: Exception) {
+                dohBreaker.recordFailure()
+                dohFailures.incrementAndGet()
+                Logger.warn("DoH: ${e.message}; falling back to plain DNS")
+                plainDnsOrServFail(query)
             }
         }
 
@@ -644,6 +636,14 @@ class TunnelManager(
             Logger.warn("DoH: ${e.message}; retrying once")
             fetchDoh(endpoint, query)
         }
+    }
+
+    /** Plain DNS fallback; a failure becomes SERVFAIL without a second try. */
+    private fun plainDnsOrServFail(query: ByteArray): ByteArray = try {
+        fetchPlainDns(query)
+    } catch (e: Exception) {
+        Logger.warn("Plain DNS fallback failed: ${e.message}")
+        servFail(query)
     }
 
     private fun fetchPlainDns(query: ByteArray): ByteArray {
