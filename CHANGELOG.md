@@ -10,6 +10,12 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-17
 
+### Connections reset once after a network switch
+- When switching between Wi-Fi and mobile data, Android can report several
+  network changes in a few seconds. BBDNS now waits for the handover to settle
+  and resets open connections once instead of several times, so apps reconnect
+  more smoothly.
+
 ### Faster DNS failures during network outages
 - When both secure DNS (DoH) and the plain DNS fallback cannot be reached
   because the network is down, BBDNS no longer repeats the plain lookup a

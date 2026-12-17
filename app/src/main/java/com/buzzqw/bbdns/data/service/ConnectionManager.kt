@@ -24,6 +24,8 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.buzzqw.bbdns.core.logging.Logger
@@ -63,6 +65,10 @@ class ConnectionStateManager @Inject constructor(
     private var lastChangeType: NetworkManager.ConnectionType? = null
     private var lastChangeAt = 0L
 
+    /** Coalesces the several reports of one network handover into one reset. */
+    private val clearSessionsHandler = Handler(Looper.getMainLooper())
+    private val clearSessionsRunnable = Runnable { clearSessions() }
+
     fun getCurrentConnectionType(): NetworkManager.ConnectionType {
         return currentConnectionType
     }
@@ -73,12 +79,20 @@ class ConnectionStateManager @Inject constructor(
         // physical network and the VPN default network). The sessions are
         // already cleared, so a repeated report of the same type within two
         // seconds is the same change and is ignored.
-        if (connectionType == lastChangeType && now - lastChangeAt < 2000L) return
+        if (connectionType == lastChangeType && now - lastChangeAt < DEDUPE_MS) return
         lastChangeType = connectionType
         lastChangeAt = now
 
         currentConnectionType = connectionType
         BatteryDiagnostics.event("network_change", "type=${connectionType.name.lowercase()}")
+        // A handover can report none/mobile or mobile/wifi several times in a
+        // few seconds. Wait for it to settle, then reset the sessions once:
+        // each reset drops every open connection of every app.
+        clearSessionsHandler.removeCallbacks(clearSessionsRunnable)
+        clearSessionsHandler.postDelayed(clearSessionsRunnable, CLEAR_DEBOUNCE_MS)
+    }
+
+    private fun clearSessions() {
         try {
             val clearSessionsServiceIntent = Intent(context, VpnConnectionServer::class.java).apply {
                 action = NetworkConstants.ACTION_CLEAR_SESSIONS
@@ -90,6 +104,13 @@ class ConnectionStateManager @Inject constructor(
         } catch (e: Exception) {
             Logger.error("Failed to start VPN service for session clearing: ${e.message}", e)
         }
+    }
+
+    private companion object {
+        /** Duplicate report of the same type within this window is ignored. */
+        const val DEDUPE_MS = 2_000L
+        /** Time a network handover is allowed to settle before clearing once. */
+        const val CLEAR_DEBOUNCE_MS = 1_500L
     }
 }
 
