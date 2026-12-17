@@ -19,7 +19,6 @@ package com.buzzqw.bbdns.data.service
 
 import com.buzzqw.bbdns.core.diagnostics.BatteryDiagnostics
 import android.content.Context
-import android.os.PowerManager
 import android.os.SystemClock
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -69,7 +68,7 @@ class ProtectionWatchdogWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        val batteryRestricted = isBatteryRestricted()
+        val batteryRestricted = ProtectionWatchdog.isBatteryRestricted(applicationContext)
         report("down=1 bopt=${if (batteryRestricted) 1 else 0}")
         return try {
             preferencesUseCases.loadSettings.execute().fold(
@@ -119,12 +118,5 @@ class ProtectionWatchdogWorker @AssistedInject constructor(
             report("reason=error")
             Result.retry()
         }
-    }
-
-    private fun isBatteryRestricted(): Boolean = try {
-        applicationContext.getSystemService(PowerManager::class.java)
-            ?.isIgnoringBatteryOptimizations(applicationContext.packageName) == false
-    } catch (e: Exception) {
-        false
     }
 }

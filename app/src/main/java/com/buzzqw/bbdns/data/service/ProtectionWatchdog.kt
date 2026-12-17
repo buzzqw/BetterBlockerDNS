@@ -18,6 +18,7 @@
 package com.buzzqw.bbdns.data.service
 
 import android.content.Context
+import android.os.PowerManager
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -42,12 +43,31 @@ object ProtectionWatchdog {
      * interval on its own when the phone is asleep.
      */
     private const val INTERVAL_MINUTES = 30L
+    /**
+     * When Android does not exempt the app from battery optimization it kills
+     * the VPN service on its own, and the watchdog is the only way back: use
+     * WorkManager's minimum interval so an interruption stays short.
+     */
+    private const val RESTRICTED_INTERVAL_MINUTES = 15L
+
+    /** True when Android's battery optimization may stop the app. */
+    fun isBatteryRestricted(context: Context): Boolean = try {
+        context.getSystemService(PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(context.packageName) == false
+    } catch (e: Exception) {
+        false
+    }
 
     /** Enqueue the periodic check; harmless when it is already queued. */
     fun schedule(context: Context) {
         try {
+            val interval = if (isBatteryRestricted(context)) {
+                RESTRICTED_INTERVAL_MINUTES
+            } else {
+                INTERVAL_MINUTES
+            }
             val request = PeriodicWorkRequestBuilder<ProtectionWatchdogWorker>(
-                INTERVAL_MINUTES, TimeUnit.MINUTES
+                interval, TimeUnit.MINUTES
             ).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,

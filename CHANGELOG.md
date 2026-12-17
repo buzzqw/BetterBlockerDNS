@@ -10,6 +10,12 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-17
 
+### Protection returns sooner when battery limits stop the app
+- When Android's battery optimization is not ignoring BBDNS, the periodic
+  check that restarts protection after the system stops it now runs every
+  15 minutes instead of 30. On phones where BBDNS is already exempt from
+  battery limits the check stays at 30 minutes to save battery.
+
 ### Connections reset once after a network switch
 - When switching between Wi-Fi and mobile data, Android can report several
   network changes in a few seconds. BBDNS now waits for the handover to settle
