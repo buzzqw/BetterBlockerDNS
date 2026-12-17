@@ -10,6 +10,13 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-17
 
+### Release 1.0.59
+- Version 1.0.59 lets you allow or block several domains at once from the log,
+  brings protection back sooner when Android restricts the app in the
+  background, resets app connections only once during Wi-Fi/mobile switches,
+  makes DNS failures faster during network outages, and adds safety checks
+  against IPv6 tunnel problems. Filtering behaves as before.
+
 ### Checks against IPv6 tunnel problems
 - Added automatic checks that keep the tunnel size used by the app and by the
   filtering engine consistent and that keep IPv6 traffic out of the tunnel while

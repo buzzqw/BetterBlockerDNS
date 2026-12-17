@@ -1,0 +1,1 @@
+Version 1.0.59 lets you allow or block several domains at once from the log, brings protection back sooner when Android restricts the app, resets connections only once during network switches, makes DNS failures faster during outages and adds checks against IPv6 tunnel problems.
