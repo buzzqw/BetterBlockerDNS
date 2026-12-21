@@ -10,6 +10,9 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-21
 
+### AppCompat library updated
+- Updated the AppCompat support library to its latest version. No visible change expected.
+
 ### Build tools updated
 - Updated the tools used to build the app (Gradle, the Android build plugin and the dependency-injection compiler). Nothing changes in how BBDNS works.
 
