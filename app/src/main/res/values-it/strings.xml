@@ -792,4 +792,45 @@
     <string name="battery_log_export_failed">Impossibile salvare il registro batteria</string>
     <string name="battery_log_empty">Il registro batteria è vuoto: attivalo e lascia la protezione attiva per un po\'</string>
     <string name="battery_log_cleared">Registro batteria cancellato</string>
+
+    <!-- AI Shield -->
+    <string name="ai_shield_section_title">AI Shield (sperimentale)</string>
+    <string name="ai_shield_model_title">Modello on-device</string>
+    <string name="ai_shield_model_ready">Modello pronto: %1$s (%2$d KB)</string>
+    <string name="ai_shield_model_missing">Modello non scaricato</string>
+    <string name="ai_shield_download_title">Scarica / aggiorna modello</string>
+    <string name="ai_shield_download_busy">Download in corso…</string>
+    <string name="ai_shield_download_desc">Scarica il classificatore più recente (~270 KB) dalla release blockads-ai</string>
+    <string name="ai_shield_download_done">Modello scaricato (%1$s)</string>
+    <string name="ai_shield_download_failed">Download del modello non riuscito</string>
+    <string name="ai_shield_enable_title">Attiva il blocco AI Shield</string>
+    <string name="ai_shield_enable_desc">Usa il classificatore come fallback per i domini non coperti dalle liste. Le regole di consenso vincono sempre.</string>
+    <string name="ai_shield_enable_failed">Impossibile scaricare il modello: AI Shield resta disattivato</string>
+    <string name="ai_shield_sensitivity_safe">Sicura (80%)</string>
+    <string name="ai_shield_sensitivity_safe_desc">Pochissimi falsi positivi; blocca solo domini ad alta confidenza</string>
+    <string name="ai_shield_sensitivity_balanced">Bilanciata (75%)</string>
+    <string name="ai_shield_sensitivity_balanced_desc">Consigliata dagli autori del modello</string>
+    <string name="ai_shield_sensitivity_aggressive">Aggressiva (70%)</string>
+    <string name="ai_shield_sensitivity_aggressive_desc">Blocca di più, con rischio maggiore di falsi positivi</string>
+    <string name="ai_analysis_title">Analisi AI on-device (beta)</string>
+    <string name="ai_verdict_ad">Pubblicità / tracker</string>
+    <string name="ai_verdict_suspicious">Sospetto</string>
+    <string name="ai_verdict_safe">Sicuro</string>
+    <string name="ai_signal_ad_keyword">keyword pubblicitaria</string>
+    <string name="ai_signal_subdomain_ad">sottodominio ad</string>
+    <string name="ai_signal_suspicious_tld">TLD rischioso</string>
+    <string name="ai_signal_high_entropy">alta entropia</string>
+    <string name="ai_signal_safe_prefix">prefisso di servizio noto</string>
+    <string name="ai_score_line">Punteggio: %1$d%% — %2$s</string>
+    <string name="ai_signals_line">Segnali: %1$s</string>
+    <string name="ai_suggest_block">Blocca questo dominio</string>
+    <string name="ai_suggest_block_desc">Aggiungi una regola personale di blocco per questo dominio</string>
+    <string name="ai_suggest_allow">Consenti questo dominio</string>
+    <string name="ai_suggest_allow_desc">Aggiungi una regola personale di consenso che vince sulle liste</string>
+    <string name="ai_domain_blocked">Dominio bloccato</string>
+    <string name="ai_domain_allowed">Dominio consentito</string>
+    <string name="ai_no_change">Nessuna regola modificata</string>
+    <string name="block_reason_source_ai">AI Shield</string>
+    <string name="stats_source_ai">AI Shield</string>
+
 </resources>

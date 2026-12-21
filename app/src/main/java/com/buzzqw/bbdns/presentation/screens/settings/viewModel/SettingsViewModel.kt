@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buzzqw.bbdns.BuildConfig
+import com.buzzqw.bbdns.core.ai.AiShieldRuntime
 import com.buzzqw.bbdns.core.logging.Logger
 import com.buzzqw.bbdns.core.utils.DeviceDisplay
 import com.buzzqw.bbdns.data.service.UpdateChecker
@@ -89,6 +90,7 @@ class SettingsViewModel @Inject constructor(
                     loadedSettings
                 }
                 _settings.value = effective
+                AiShieldRuntime.configure(context, effective.aiShieldEnabled, effective.aiShieldThreshold)
                 defaultRoute = effective.defaultRoute
                 if (!amoledDefaultApplied) {
                     migrationPrefs.edit().putBoolean("amoled_default_applied", true).apply()
@@ -157,6 +159,16 @@ class SettingsViewModel @Inject constructor(
                                 newSettings.blockDohBypass,
                                 newSettings.safeSearch,
                                 newSettings.localBlockPage
+                            )
+                        }
+
+                        if (oldSettings.aiShieldEnabled != newSettings.aiShieldEnabled ||
+                            oldSettings.aiShieldThreshold != newSettings.aiShieldThreshold
+                        ) {
+                            AiShieldRuntime.configure(
+                                context,
+                                newSettings.aiShieldEnabled,
+                                newSettings.aiShieldThreshold
                             )
                         }
 

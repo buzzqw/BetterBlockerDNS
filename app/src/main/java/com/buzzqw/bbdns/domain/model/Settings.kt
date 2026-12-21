@@ -112,6 +112,10 @@ data class Settings(
      * Plain HTTP only: HTTPS is judged by name and never decrypted.
      */
     val localBlockPage: Boolean = false,
+    /** Experimental on-device AI classifier used as a fallback after the lists. */
+    val aiShieldEnabled: Boolean = false,
+    /** Score threshold for [aiShieldEnabled]: higher = fewer false positives. */
+    val aiShieldThreshold: Float = 0.80f,
 
     val dontShowHelp: Boolean = false
 )

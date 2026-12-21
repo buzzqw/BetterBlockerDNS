@@ -38,4 +38,9 @@ object DiagnosticsCounters {
 
     /** Reverse DNS lookups actually sent to the network. */
     val reverseDnsLookups = AtomicLong(0)
+
+    /** AI Shield calls made on the DNS path, blocks returned and total time. */
+    val aiCalls = AtomicLong(0)
+    val aiBlocks = AtomicLong(0)
+    val aiNanos = AtomicLong(0)
 }

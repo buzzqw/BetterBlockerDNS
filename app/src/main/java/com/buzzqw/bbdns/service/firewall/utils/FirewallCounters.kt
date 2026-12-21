@@ -44,6 +44,9 @@ object FirewallCounters {
     /** Source key for blocks caused by the user's custom domain rules. */
     const val SOURCE_CUSTOM = "internal:custom-domain-rules"
 
+    /** Source key for blocks decided by the on-device AI classifier. */
+    const val SOURCE_AI = "internal:ai-shield"
+
     private val allowed = AtomicLong(0)
     private val blocked = AtomicLong(0)
 

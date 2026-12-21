@@ -269,6 +269,9 @@ object BatteryDiagnostics {
         val logsQueued: Int,
         val flowsResolved: Long,
         val reverseLookups: Long,
+        val aiCalls: Long,
+        val aiBlocks: Long,
+        val aiNanos: Long,
         val heapBytes: Long,
         val gcCount: Long,
         val gcTime: Long,
@@ -307,6 +310,9 @@ object BatteryDiagnostics {
             logsQueued = DiagnosticsCounters.logQueueDepth.get(),
             flowsResolved = DiagnosticsCounters.flowResolves.get(),
             reverseLookups = DiagnosticsCounters.reverseDnsLookups.get(),
+            aiCalls = DiagnosticsCounters.aiCalls.get(),
+            aiBlocks = DiagnosticsCounters.aiBlocks.get(),
+            aiNanos = DiagnosticsCounters.aiNanos.get(),
             heapBytes = runtime.totalMemory() - runtime.freeMemory(),
             gcCount = runtimeStat("art.gc.gc-count"),
             gcTime = runtimeStat("art.gc.gc-time"),
@@ -415,6 +421,9 @@ object BatteryDiagnostics {
                 sb.append(" logd=").append(delta(now.logsDropped, prev.logsDropped))
                 sb.append(" flows=").append(delta(now.flowsResolved, prev.flowsResolved))
                 sb.append(" rdns=").append(delta(now.reverseLookups, prev.reverseLookups))
+                sb.append(" aie=").append(delta(now.aiCalls, prev.aiCalls))
+                sb.append(" aib=").append(delta(now.aiBlocks, prev.aiBlocks))
+                sb.append(" ait=").append(delta(now.aiNanos, prev.aiNanos) / 1_000_000)
                 sb.append(" gcc=").append(delta(now.gcCount, prev.gcCount))
                 sb.append(" gct=").append(delta(now.gcTime, prev.gcTime))
             }

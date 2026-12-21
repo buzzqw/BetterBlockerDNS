@@ -19,8 +19,11 @@ package com.buzzqw.bbdns.presentation.screens.settings.subSettings.behavior.view
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.buzzqw.bbdns.core.ai.AiModelDownloadManager
+import com.buzzqw.bbdns.core.ai.AiModelInfo
 import com.buzzqw.bbdns.core.logging.Logger
 import com.buzzqw.bbdns.domain.usecase.application.ApplicationUseCases
 import com.buzzqw.bbdns.service.utils.manager.FirewallManager
@@ -33,8 +36,28 @@ import javax.inject.Inject
 class BehaviorViewModel @Inject constructor(
     val firewallManager: FirewallManager,
     private val applicationUseCases: ApplicationUseCases,
+    private val aiModelDownloadManager: AiModelDownloadManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+    /** Model state shown by the AI Shield settings section. */
+    val aiModelInfo = mutableStateOf<AiModelInfo>(aiModelDownloadManager.getModelInfo())
+    val aiBusy = mutableStateOf(false)
+
+    fun refreshAiModelInfo() {
+        aiModelInfo.value = aiModelDownloadManager.getModelInfo()
+    }
+
+    fun downloadAiModel(onResult: (Result<String>) -> Unit) {
+        if (aiBusy.value) return
+        aiBusy.value = true
+        viewModelScope.launch {
+            val result = aiModelDownloadManager.downloadOrUpdate()
+            aiBusy.value = false
+            aiModelInfo.value = aiModelDownloadManager.getModelInfo()
+            onResult(result)
+        }
+    }
+
     fun updateLogs(enabled: Boolean) {
         viewModelScope.launch {
             firewallManager.updateLogs(enabled)

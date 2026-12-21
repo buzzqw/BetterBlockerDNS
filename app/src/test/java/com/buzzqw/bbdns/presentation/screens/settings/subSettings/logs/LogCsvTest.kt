@@ -112,4 +112,16 @@ class LogCsvTest {
     fun `an empty log is only the header`() {
         assertEquals(LogCsv.HEADER + "\n", LogCsv.export(emptyList(), { "" }, fixedTime))
     }
+
+    @Test
+    fun `ai score is appended as the last column`() {
+        val csv = LogCsv.export(
+            logs = listOf(log(domain = "ads.example.com")),
+            appLabel = { "Chrome" },
+            timeFormatter = fixedTime,
+            aiScore = { "0.993" },
+        ).trim().split("\n")
+        assertEquals("score", "0.993", csv[1].substringAfterLast(','))
+        assertTrue(csv[0].endsWith(",ai_score"))
+    }
 }

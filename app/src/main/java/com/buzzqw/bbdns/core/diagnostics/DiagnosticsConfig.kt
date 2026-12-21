@@ -32,5 +32,7 @@ object DiagnosticsConfig {
             " logs=${if (settings.logs) 1 else 0}" +
             " detailed_logs=${if (settings.detailedLogs) 1 else 0}" +
             " screen_off_block=${if (settings.blockWifiWhenScreenOff || settings.blockCellularWhenScreenOff) 1 else 0}" +
-            " permanent_notif=${if (settings.permanentNotification) 1 else 0}"
+            " permanent_notif=${if (settings.permanentNotification) 1 else 0}" +
+            " ai_shield=${if (settings.aiShieldEnabled) 1 else 0}" +
+            " ai_threshold=${settings.aiShieldThreshold}"
 }

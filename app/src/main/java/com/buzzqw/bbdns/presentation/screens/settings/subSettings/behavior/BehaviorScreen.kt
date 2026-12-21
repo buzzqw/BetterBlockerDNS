@@ -22,8 +22,11 @@ import androidx.compose.material.icons.Icons
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.runtime.mutableLongStateOf
@@ -186,6 +189,10 @@ fun BehaviorScreen(
                 }
             )
         }
+
+        settingsContainer(titleRes = R.string.ai_shield_section_title) {
+            AiShieldSettings(settings, behaviorViewModel)
+        }
     }
 }
 
@@ -255,4 +262,103 @@ private fun BatteryDiagnosticsSettings() {
             Toast.makeText(context, clearedMessage, Toast.LENGTH_SHORT).show()
         }
     )
+}
+
+
+/**
+ * Experimental on-device AI classifier: model download, blocking switch and
+ * sensitivity. The model is fetched on demand from the blockads-ai release,
+ * so the APK does not carry it.
+ */
+@Composable
+private fun AiShieldSettings(
+    settings: SettingsViewModel,
+    behaviorViewModel: BehaviorViewModel,
+) {
+    val context = LocalContext.current
+    val modelInfo = behaviorViewModel.aiModelInfo.value
+    val busy = behaviorViewModel.aiBusy.value
+    val current = settings.settings.value
+    val threshold = current.aiShieldThreshold
+    val downloadedText = if (modelInfo.isDownloaded) {
+        stringResource(
+            R.string.ai_shield_model_ready,
+            modelInfo.version ?: "?",
+            (modelInfo.fileSizeBytes + 1023) / 1024
+        )
+    } else {
+        stringResource(R.string.ai_shield_model_missing)
+    }
+    val downloadFailed = stringResource(R.string.ai_shield_download_failed)
+    val enableAfterDownloadFailed = stringResource(R.string.ai_shield_enable_failed)
+
+    SettingsBox(
+        title = stringResource(R.string.ai_shield_model_title),
+        description = downloadedText,
+        icon = IconType.VectorIcon(Icons.Rounded.AutoAwesome),
+        actionType = SettingType.TEXT,
+    )
+    SettingsBox(
+        title = stringResource(R.string.ai_shield_download_title),
+        description = if (busy) {
+            stringResource(R.string.ai_shield_download_busy)
+        } else {
+            stringResource(R.string.ai_shield_download_desc)
+        },
+        icon = IconType.VectorIcon(Icons.Rounded.Download),
+        actionType = SettingType.LINK,
+        onLinkClicked = {
+            if (!busy) {
+                behaviorViewModel.downloadAiModel { result ->
+                    val message = result.fold(
+                        onSuccess = { context.getString(R.string.ai_shield_download_done, it) },
+                        onFailure = { downloadFailed }
+                    )
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        },
+    )
+    SettingsBox(
+        title = stringResource(R.string.ai_shield_enable_title),
+        description = stringResource(R.string.ai_shield_enable_desc),
+        icon = IconType.VectorIcon(Icons.Rounded.Security),
+        actionType = SettingType.SWITCH,
+        variable = current.aiShieldEnabled,
+        onSwitchEnabled = { want ->
+            if (!want) {
+                settings.update(current.copy(aiShieldEnabled = false))
+            } else if (modelInfo.isDownloaded) {
+                settings.update(current.copy(aiShieldEnabled = true))
+            } else if (!busy) {
+                behaviorViewModel.downloadAiModel { result ->
+                    if (result.isSuccess) {
+                        settings.update(settings.settings.value.copy(aiShieldEnabled = true))
+                    } else {
+                        Toast.makeText(context, enableAfterDownloadFailed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        },
+    )
+
+    val presets = listOf(
+        Triple(0.80f, R.string.ai_shield_sensitivity_safe, R.string.ai_shield_sensitivity_safe_desc),
+        Triple(0.75f, R.string.ai_shield_sensitivity_balanced, R.string.ai_shield_sensitivity_balanced_desc),
+        Triple(0.70f, R.string.ai_shield_sensitivity_aggressive, R.string.ai_shield_sensitivity_aggressive_desc),
+    )
+    presets.forEach { (value, titleRes, descRes) ->
+        SettingsBox(
+            title = stringResource(titleRes),
+            description = stringResource(descRes),
+            icon = IconType.VectorIcon(Icons.Rounded.AutoAwesome),
+            actionType = SettingType.RADIOBUTTON,
+            variable = kotlin.math.abs(threshold - value) < 0.03f,
+            onSwitchEnabled = { selected ->
+                if (selected) {
+                    settings.update(settings.settings.value.copy(aiShieldThreshold = value))
+                }
+            },
+        )
+    }
 }

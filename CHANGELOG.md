@@ -8,6 +8,17 @@ listed newest first.
 
 Entries dated before 2026-11-07 are kept from the project's earlier history.
 
+## 2026-12-21
+
+### AI Shield (optional)
+- Added an optional AI Shield in Settings > Behavior. It looks at domains that
+  your lists and rules did not block and blocks the ones that look like ads,
+  trackers or phishing. It stays off until you download its small model and turn
+  it on, works entirely on the device, and you can choose Safe, Balanced or
+  Aggressive sensitivity. Anything on your allowlist is never blocked by it. The
+  log and packet details show the AI score and why a domain was blocked, and
+  statistics and the CSV export count AI blocks separately.
+
 ## 2026-12-17
 
 ### Release 1.0.59

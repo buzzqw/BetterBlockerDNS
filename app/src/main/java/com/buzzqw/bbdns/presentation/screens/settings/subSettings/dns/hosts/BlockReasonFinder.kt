@@ -17,6 +17,7 @@
 
 package com.buzzqw.bbdns.presentation.screens.settings.subSettings.dns.hosts
 
+import com.buzzqw.bbdns.core.ai.AiShieldRuntime
 import com.buzzqw.bbdns.core.logging.Logger
 import com.buzzqw.bbdns.domain.model.CustomDomain
 import com.buzzqw.bbdns.domain.repository.CustomDomainRepository
@@ -65,6 +66,9 @@ enum class BlockRuleSource {
 
     /** The built-in DNS bypass protection (DoH/DoT endpoints). */
     DNS_PROTECTION,
+
+    /** The experimental on-device AI classifier. */
+    AI_SHIELD,
 }
 
 /**
@@ -168,13 +172,23 @@ class BlockReasonFinder @Inject constructor(
 
         val lists = config.hosts.items.filter { it.state != HostState.IGNORE }
         val registryBlocked = ruleDatabase.isBlocked(host)
+        val aiBlocked = !dnsBypassBlocked && customBlocks.isEmpty() && customAllows.isEmpty() &&
+            allowedBy.isEmpty() && !registryBlocked && AiShieldRuntime.isBlockedByAi(host)
         val isBlocked = when {
             dnsBypassBlocked -> true
             customBlocks.isNotEmpty() -> true
             customAllows.isNotEmpty() -> false
             allowedBy.isNotEmpty() -> false
             blockedBy.isNotEmpty() -> true
-            else -> registryBlocked
+            else -> registryBlocked || aiBlocked
+        }
+        if (aiBlocked) {
+            blockedBy += BlockMatch(
+                BlockRuleSource.AI_SHIELD,
+                "AI Shield",
+                host,
+                BlockMatchType.EXACT,
+            )
         }
 
         // Fast path: the in-memory source index already knows which list blocks

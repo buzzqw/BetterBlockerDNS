@@ -27,6 +27,7 @@ import com.buzzqw.bbdns.core.utils.extensions.getAppNameFromPackage
 import com.buzzqw.bbdns.core.utils.extensions.toFormattedDateTime
 import com.buzzqw.bbdns.core.logging.Logger
 import com.buzzqw.bbdns.core.utils.extensions.uidToApplication
+import com.buzzqw.bbdns.core.ai.AiDomainClassifier
 import com.buzzqw.bbdns.data.cache.DomainCacheService
 import com.buzzqw.bbdns.domain.model.Log
 import com.buzzqw.bbdns.domain.model.NetworkStatsState
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import com.buzzqw.bbdns.core.utils.PerformanceMonitor
@@ -62,6 +64,9 @@ class LogsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _logs: MutableState<List<List<Log>>> = mutableStateOf(emptyList())
     val logs: State<List<List<Log>>> = _logs
+
+    /** Raw rows from the database, before the UI grouping/deduplication. */
+    private val _allLogs: MutableState<List<Log>> = mutableStateOf(emptyList())
 
     private val _filteredLogs = MutableStateFlow<List<List<Log>>>(emptyList())
     val filteredLogs: StateFlow<List<List<Log>>> = _filteredLogs.asStateFlow()
@@ -445,14 +450,22 @@ class LogsViewModel @Inject constructor(
                     deduplicateLogsOptimized(group)
                 } else {
                     // For small groups, use simple distinctBy
-                    group.distinctBy { log ->
-                        "${log.packageID}_${log.destinationIP}_${log.destinationPort}_${log.packetStatus}"
-                    }
+                    group.distinctBy(::logDedupKey)
                 }
             }
         }
     }
     
+    /**
+     * DNS rows all share the virtual resolver IP, so the domain itself must be
+     * part of the key: otherwise every allowed (or blocked) query of an app
+     * collapses into one row. Non-DNS rows keep using the destination IP.
+     */
+    private fun logDedupKey(log: Log): String {
+        val target = log.destinationAddress?.takeIf { it.isNotBlank() } ?: log.destinationIP
+        return "${log.packageID}_${target}_${log.destinationPort}_${log.packetStatus}"
+    }
+
     /**
      * Optimized deduplication for large log groups.
      */
@@ -461,7 +474,7 @@ class LogsViewModel @Inject constructor(
         val result = mutableListOf<Log>()
         
         for (log in logs) {
-            val key = "${log.packageID}_${log.destinationIP}_${log.destinationPort}_${log.packetStatus}"
+            val key = logDedupKey(log)
             if (seen.add(key)) {
                 result.add(log)
             }
@@ -476,7 +489,21 @@ class LogsViewModel @Inject constructor(
      */
     fun exportCsv(): String {
         val packageManager = context.packageManager
-        return LogCsv.export(_logs.value.flatten(), appLabel = { uid ->
+        val classifier = AiDomainClassifier.getOrLoad(context)
+        val scores = HashMap<String, String>()
+        val scoreOf: (String) -> String = { raw ->
+            if (classifier == null || raw.isBlank() || AiDomainClassifier.isIpAddress(raw)) {
+                ""
+            } else {
+                scores.getOrPut(raw.lowercase()) {
+                    runCatching {
+                        val verdict = classifier.classify(raw)
+                        if (verdict.score > 0f) String.format(Locale.US, "%.3f", verdict.score) else ""
+                    }.getOrDefault("")
+                }
+            }
+        }
+        return LogCsv.export(_allLogs.value, appLabel = { uid ->
             val packageName = runCatching { packageManager.getPackagesForUid(uid)?.firstOrNull() }.getOrNull()
             val label = packageName?.let { name ->
                 runCatching {
@@ -484,7 +511,7 @@ class LogsViewModel @Inject constructor(
                 }.getOrNull()
             }
             label ?: packageName ?: "uid:$uid"
-        })
+        }, aiScore = scoreOf)
     }
 
     private fun getLogs() {
@@ -492,6 +519,7 @@ class LogsViewModel @Inject constructor(
             logsUseCases.getLogs.execute().fold(
                 ifSuccess = { logsUpdated ->
                     logsUpdated?.collect { logs ->
+                        _allLogs.value = logs
                         val groupedLogs = groupConsecutiveLogs(logs).reversed()
                         _logs.value = groupedLogs
                         _filteredLogs.value = groupedLogs // Set initial filtered logs immediately

@@ -17,6 +17,7 @@
 
 package com.buzzqw.bbdns.service.firewall.rule
 
+import com.buzzqw.bbdns.core.ai.AiShieldRuntime
 import com.buzzqw.bbdns.core.logging.Logger
 import com.buzzqw.bbdns.domain.usecase.log.LogUseCases
 import com.buzzqw.bbdns.presentation.screens.settings.subSettings.dns.hosts.RuleDatabase
@@ -76,10 +77,17 @@ class DNSRule @Inject constructor(
             if (ruleDatabase.isBlocked(dnsModel.domainName)) {
                 Logger.debug("Blocked ${dnsModel.domainName}")
                 return FirewallResult.DNS_BLOCKED
-            } else {
-                return FirewallResult.ACCEPT
-
             }
+            // AI Shield is an additive fallback: only domains the lists and
+            // the user's allow rules left open are classified, and an explicit
+            // allowlist entry always wins.
+            if (!ruleDatabase.isAllowlisted(dnsModel.domainName) &&
+                AiShieldRuntime.shouldBlock(dnsModel.domainName)
+            ) {
+                Logger.debug("Blocked by AI Shield ${dnsModel.domainName}")
+                return FirewallResult.DNS_BLOCKED
+            }
+            return FirewallResult.ACCEPT
         } ?: return FirewallResult.ACCEPT
     }
 }

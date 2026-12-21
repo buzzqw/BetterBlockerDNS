@@ -20,10 +20,13 @@ package com.buzzqw.bbdns.presentation.screens.packet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.LocationOn
@@ -36,11 +39,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import android.widget.Toast
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.buzzqw.bbdns.R
+import com.buzzqw.bbdns.core.ai.AiDomainClassifier
+import com.buzzqw.bbdns.core.ai.AiShieldRuntime
+import com.buzzqw.bbdns.core.ai.AiSignal
 import com.buzzqw.bbdns.core.utils.extensions.getAppNameFromPackage
 import com.buzzqw.bbdns.core.utils.extensions.toFormattedDateTime
 import com.buzzqw.bbdns.core.utils.extensions.uidToApplication
@@ -53,10 +61,12 @@ import com.buzzqw.bbdns.presentation.screens.settings.components.IconType
 import com.buzzqw.bbdns.presentation.screens.settings.components.SettingType
 import com.buzzqw.bbdns.presentation.screens.settings.components.SettingsBox
 import com.buzzqw.bbdns.presentation.screens.settings.components.settingsContainer
+import com.buzzqw.bbdns.presentation.screens.settings.subSettings.dns.hosts.HostState
 import com.buzzqw.bbdns.presentation.screens.settings.subSettings.logs.components.BlockReasonSheet
 import com.buzzqw.bbdns.service.firewall.model.FirewallResult
 import com.buzzqw.bbdns.service.firewall.utils.Port
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun PacketScreen(
@@ -189,5 +199,94 @@ private fun PacketDetails(log: Log, packetViewModel: PacketViewModel) {
                 actionType = SettingType.TEXT
             )
         }
+
+        aiAnalysisSection(log = log, packetViewModel = packetViewModel, context = context)
+    }
+}
+
+/** On-device AI score, signals and a one-tap allow/block suggestion. */
+private fun LazyListScope.aiAnalysisSection(
+    log: Log,
+    packetViewModel: PacketViewModel,
+    context: android.content.Context,
+) {
+    val domain = log.destinationAddress?.takeIf { it.isNotBlank() } ?: return
+    if (AiDomainClassifier.isIpAddress(domain)) return
+    settingsContainer(titleRes = R.string.ai_analysis_title) {
+        AiAnalysisContent(log = log, domain = domain, packetViewModel = packetViewModel, context = context)
+    }
+}
+
+@Composable
+private fun AiAnalysisContent(
+    log: Log,
+    domain: String,
+    packetViewModel: PacketViewModel,
+    context: android.content.Context,
+) {
+    val verdict = remember(domain) { AiShieldRuntime.analyze(context, domain) } ?: return
+    val percent = (verdict.score * 100f).roundToInt().coerceIn(0, 100)
+    val threshold = AiShieldRuntime.threshold
+    val verdictLabel = when {
+        verdict.score >= threshold -> stringResource(R.string.ai_verdict_ad)
+        verdict.score >= threshold - 0.25f -> stringResource(R.string.ai_verdict_suspicious)
+        else -> stringResource(R.string.ai_verdict_safe)
+    }
+    val signalTexts = ArrayList<String>(verdict.signals.size)
+    for (signal in verdict.signals) {
+        signalTexts += when (signal) {
+            AiSignal.AD_KEYWORD -> stringResource(R.string.ai_signal_ad_keyword)
+            AiSignal.SUBDOMAIN_AD -> stringResource(R.string.ai_signal_subdomain_ad)
+            AiSignal.SUSPICIOUS_TLD -> stringResource(R.string.ai_signal_suspicious_tld)
+            AiSignal.HIGH_ENTROPY -> stringResource(R.string.ai_signal_high_entropy)
+            AiSignal.SAFE_SERVICE_PREFIX -> stringResource(R.string.ai_signal_safe_prefix)
+        }
+    }
+    val signals = signalTexts.joinToString(", ")
+    val description = buildString {
+        append(stringResource(R.string.ai_score_line, percent, verdictLabel))
+        if (signals.isNotBlank()) {
+            append('\n')
+            append(stringResource(R.string.ai_signals_line, signals))
+        }
+    }
+    SettingsBox(
+        icon = IconType.VectorIcon(Icons.Rounded.AutoAwesome),
+        title = stringResource(id = R.string.ai_analysis_title),
+        description = description,
+        actionType = SettingType.TEXT
+    )
+        if (verdict.score >= 0.50f && log.packetStatus == FirewallResult.ACCEPT) {
+        SettingsBox(
+            icon = IconType.VectorIcon(Icons.Rounded.Block),
+            title = stringResource(id = R.string.ai_suggest_block),
+            description = stringResource(id = R.string.ai_suggest_block_desc),
+            actionType = SettingType.LINK,
+            onLinkClicked = {
+                packetViewModel.applyDomainRule(domain, HostState.DENY) { changed ->
+                    Toast.makeText(
+                        context,
+                        context.getString(if (changed) R.string.ai_domain_blocked else R.string.ai_no_change),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+    } else if (verdict.score < 0.35f && log.packetStatus == FirewallResult.DNS_BLOCKED) {
+        SettingsBox(
+            icon = IconType.VectorIcon(Icons.Rounded.CheckCircle),
+            title = stringResource(id = R.string.ai_suggest_allow),
+            description = stringResource(id = R.string.ai_suggest_allow_desc),
+            actionType = SettingType.LINK,
+            onLinkClicked = {
+                packetViewModel.applyDomainRule(domain, HostState.ALLOW) { changed ->
+                    Toast.makeText(
+                        context,
+                        context.getString(if (changed) R.string.ai_domain_allowed else R.string.ai_no_change),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
     }
 }

@@ -325,13 +325,14 @@ fun StatsContent(
         }
 
         val customSourceName = stringResource(R.string.stats_source_custom)
+        val aiSourceName = stringResource(R.string.stats_source_ai)
         val otherSourceName = stringResource(R.string.stats_other_blocks)
         val topLists = listSources.map { (source, count) ->
             BlockSourceUsage(
-                name = if (source == FirewallCounters.SOURCE_CUSTOM) {
-                    customSourceName
-                } else {
-                    BlocklistNames.displayName(source)
+                name = when (source) {
+                    FirewallCounters.SOURCE_CUSTOM -> customSourceName
+                    FirewallCounters.SOURCE_AI -> aiSourceName
+                    else -> BlocklistNames.displayName(source)
                 },
                 blocked = count,
             )

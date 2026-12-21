@@ -525,4 +525,25 @@
     <string name="battery_log_export_failed">Could not save the battery log</string>
     <string name="battery_log_empty">The battery log is empty: turn it on and keep protection running for a while</string>
     <string name="battery_log_cleared">Battery log cleared</string>
+
+    <!-- AI Shield (experimental on-device classifier) -->
+    <string name="ai_shield_section_title">AI Shield (experimental)</string>
+    <string name="ai_shield_model_title">On-device model</string>
+    <string name="ai_shield_model_ready">Model ready: %1$s (%2$d KB)</string>
+    <string name="ai_shield_model_missing">Model not downloaded</string>
+    <string name="ai_shield_download_title">Download / update model</string>
+    <string name="ai_shield_download_busy">Downloading…</string>
+    <string name="ai_shield_download_desc">Fetch the latest classifier (~270 KB) from the blockads-ai release</string>
+    <string name="ai_shield_download_done">Model downloaded (%1$s)</string>
+    <string name="ai_shield_download_failed">Model download failed</string>
+    <string name="ai_shield_enable_title">Enable AI Shield blocking</string>
+    <string name="ai_shield_enable_desc">Use the classifier as a fallback for domains the lists do not cover. Allow rules always win.</string>
+    <string name="ai_shield_enable_failed">Could not download the model: AI Shield stays off</string>
+    <string name="ai_shield_sensitivity_safe">Safe (80%)</string>
+    <string name="ai_shield_sensitivity_safe_desc">Very few false positives; blocks only high-confidence domains</string>
+    <string name="ai_shield_sensitivity_balanced">Balanced (75%)</string>
+    <string name="ai_shield_sensitivity_balanced_desc">Recommended by the model authors</string>
+    <string name="ai_shield_sensitivity_aggressive">Aggressive (70%)</string>
+    <string name="ai_shield_sensitivity_aggressive_desc">Blocks more, with a higher risk of false positives</string>
+
 </resources>

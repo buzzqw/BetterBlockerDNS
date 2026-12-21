@@ -415,6 +415,7 @@ private fun BlockRuleSource.labelRes(): Int = when (this) {
     BlockRuleSource.USER_RULE -> R.string.block_reason_source_user_rule
     BlockRuleSource.CUSTOM_DOMAIN -> R.string.block_reason_source_custom
     BlockRuleSource.DNS_PROTECTION -> R.string.block_reason_source_dns_protection
+    BlockRuleSource.AI_SHIELD -> R.string.block_reason_source_ai
 }
 
 private fun copyDomain(context: Context, domain: String) {

@@ -23,6 +23,7 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.registerReceiver
+import com.buzzqw.bbdns.core.ai.AiShieldRuntime
 import com.buzzqw.bbdns.core.logging.Logger
 import com.buzzqw.bbdns.presentation.screens.settings.subSettings.dns.hosts.RuleDatabase
 import com.buzzqw.bbdns.data.service.NetworkChangeReceiver
@@ -179,13 +180,21 @@ class RuleHandler @Inject constructor(
         if (domain.isEmpty()) return null
         val custom = rules.filterIsInstance<CustomDomainRule>().firstOrNull()
         if (custom?.isBlockedByUserRule(domain) == true) return FirewallCounters.SOURCE_CUSTOM
-        return ruleDatabase.sourceFor(domain)?.title
+        ruleDatabase.sourceFor(domain)?.let { return it.title }
+        if (!ruleDatabase.isAllowlisted(domain) && AiShieldRuntime.isBlockedByAi(domain)) {
+            return FirewallCounters.SOURCE_AI
+        }
+        return null
     }
 
     /** Title of the source that blocks [host], when the index knows it. */
     fun blockSourceOf(host: String): String? {
         val key = blockSourceKeyOf(host)
-        return if (key == FirewallCounters.SOURCE_CUSTOM) "Custom domain rules" else key
+        return when (key) {
+            FirewallCounters.SOURCE_CUSTOM -> "Custom domain rules"
+            FirewallCounters.SOURCE_AI -> "AI Shield"
+            else -> key
+        }
     }
 
     /** The user chose "continue" on the notice page. */

@@ -25,14 +25,20 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buzzqw.bbdns.core.logging.Logger
+import com.buzzqw.bbdns.data.cache.DomainCacheService
 import com.buzzqw.bbdns.domain.model.Ip
 import com.buzzqw.bbdns.domain.model.Log
 import com.buzzqw.bbdns.domain.usecase.log.LogUseCases
 import com.buzzqw.bbdns.domain.usecase.networkFilter.NetworkFilterUseCases
+import com.buzzqw.bbdns.presentation.config
+import com.buzzqw.bbdns.presentation.screens.settings.subSettings.dns.hosts.HostState
+import com.buzzqw.bbdns.presentation.screens.settings.subSettings.logs.viewModel.BulkDomainRules
 import com.buzzqw.bbdns.service.utils.manager.FirewallManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -40,6 +46,7 @@ class PacketViewModel @Inject constructor(
     private val logsUseCases: LogUseCases,
     private val networkFilterUseCases: NetworkFilterUseCases,
     private val firewallManager: FirewallManager,
+    private val domainCacheService: DomainCacheService,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val logId = savedStateHandle.get<String>("logID")?.toInt()
@@ -60,6 +67,26 @@ class PacketViewModel @Inject constructor(
         viewModelScope.launch {
             networkFilterUseCases.addIp.execute(ip)
             firewallManager.updateFirewallRules(null)
+        }
+    }
+
+    /** Adds a one-domain user rule (ALLOW or DENY) from the AI suggestion. */
+    fun applyDomainRule(domain: String, state: HostState, onDone: (Boolean) -> Unit) {
+        val value = BulkDomainRules.normalize(domain) ?: run { onDone(false); return }
+        viewModelScope.launch {
+            val changed = withContext(Dispatchers.IO) {
+                val exceptions = config.hosts.exceptions
+                val title = if (state == HostState.ALLOW) BulkDomainRules.ALLOW_TITLE else BulkDomainRules.BLOCK_TITLE
+                val count = BulkDomainRules.apply(exceptions, listOf(value), state, title)
+                if (count > 0) {
+                    config.save()
+                    domainCacheService.invalidateCache()
+                    Logger.info("Packet: ${if (state == HostState.ALLOW) "allowed" else "blocked"} domain $value")
+                }
+                count
+            }
+            if (changed > 0) withContext(Dispatchers.Main) { domainCacheService.forceRefresh() }
+            onDone(changed > 0)
         }
     }
 

@@ -65,4 +65,26 @@
     <string name="block_reason_copy">Copy domain</string>
     <string name="block_reason_copied">Domain copied</string>
     <string name="block_reason_packet_details">Packet details</string>
+
+    <!-- AI analysis in the log details -->
+    <string name="ai_analysis_title">On-device AI analysis (beta)</string>
+    <string name="ai_verdict_ad">Ad / tracker</string>
+    <string name="ai_verdict_suspicious">Suspicious</string>
+    <string name="ai_verdict_safe">Safe</string>
+    <string name="ai_signal_ad_keyword">ad keyword</string>
+    <string name="ai_signal_subdomain_ad">ad subdomain</string>
+    <string name="ai_signal_suspicious_tld">risky TLD</string>
+    <string name="ai_signal_high_entropy">high entropy</string>
+    <string name="ai_signal_safe_prefix">known service prefix</string>
+    <string name="ai_score_line">Score: %1$d%% — %2$s</string>
+    <string name="ai_signals_line">Signals: %1$s</string>
+    <string name="ai_suggest_block">Block this domain</string>
+    <string name="ai_suggest_block_desc">Add a personal block rule for this domain</string>
+    <string name="ai_suggest_allow">Allow this domain</string>
+    <string name="ai_suggest_allow_desc">Add a personal allow rule that wins over the lists</string>
+    <string name="ai_domain_blocked">Domain blocked</string>
+    <string name="ai_domain_allowed">Domain allowed</string>
+    <string name="ai_no_change">No rule changed</string>
+    <string name="block_reason_source_ai">AI Shield</string>
+
 </resources>

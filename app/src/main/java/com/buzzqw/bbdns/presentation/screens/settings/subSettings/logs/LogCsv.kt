@@ -36,7 +36,7 @@ object LogCsv {
 
     const val MIME = "text/csv"
 
-    const val HEADER = "time,app,uid,destination,port,protocol,status"
+    const val HEADER = "time,app,uid,destination,port,protocol,status,ai_score"
 
     /**
      * @param appLabel resolves a uid to a readable app name; the caller
@@ -46,6 +46,7 @@ object LogCsv {
         logs: List<Log>,
         appLabel: (Int) -> String,
         timeFormatter: (Long) -> String = ::defaultTimestamp,
+        aiScore: (String) -> String = { "" },
     ): String {
         val builder = StringBuilder(HEADER).append('\n')
         val labels = HashMap<Int, String>()
@@ -57,7 +58,8 @@ object LogCsv {
                 .append(escape(log.destinationAddress ?: log.destinationIP)).append(',')
                 .append(escape(log.destinationPort)).append(',')
                 .append(escape(log.protocol)).append(',')
-                .append(escape(log.packetStatus.name)).append('\n')
+                .append(escape(log.packetStatus.name)).append(',')
+                .append(escape(aiScore(log.destinationAddress ?: ""))).append('\n')
         }
         return builder.toString()
     }
