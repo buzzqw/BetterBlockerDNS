@@ -10,6 +10,12 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-21
 
+### AI Shield no longer blocks news and Google sharing links
+- Fixed AI Shield wrongly blocking Adnkronos and the Google link used to share
+  Drive files (share.google). It also stops treating names that merely end in a
+  brand-like extension as imitations of that brand, and these two sites are now
+  always allowed. Real imitations of well-known brands are still caught.
+
 ### Debug builds keep your data
 - Test builds are now signed with the same key as the release app when it is
   available, so they install over the release version without erasing your

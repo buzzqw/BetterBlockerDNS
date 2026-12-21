@@ -45,8 +45,11 @@ data class AiModelConfig(
                     ?: DEFAULT_AD_ROOTS,
                 subAdTokens = obj.optJSONArray("sub_ad_tokens")?.toStringSet()?.ifEmpty { null }
                     ?: DEFAULT_SUB_AD_TOKENS,
-                benignAdWords = obj.optJSONArray("benign_ad_words")?.toStringSet()?.ifEmpty { null }
-                    ?: DEFAULT_BENIGN_AD_WORDS,
+                // Words we added locally are kept even when the downloaded
+                // metadata replaces the list, so an update cannot bring back a
+                // false positive that was already fixed here.
+                benignAdWords = (obj.optJSONArray("benign_ad_words")?.toStringSet()?.ifEmpty { null }
+                    ?: DEFAULT_BENIGN_AD_WORDS) + LOCAL_BENIGN_AD_WORDS,
                 benignSubPrefixes = obj.optJSONArray("benign_sub_prefixes")?.toStringSet()?.ifEmpty { null }
                     ?: DEFAULT_BENIGN_SUB_PREFIXES,
                 suspiciousTlds = obj.optJSONArray("suspicious_tlds")?.toStringList()?.ifEmpty { null }
@@ -100,7 +103,10 @@ data class AiModelConfig(
             "mediation", "mediate", "mtg"
         )
 
-        val DEFAULT_BENIGN_AD_WORDS = setOf(
+        /** Names that start with "ad" but are not advertising (news agencies, etc.). */
+        val LOCAL_BENIGN_AD_WORDS = setOf("adnkronos")
+
+        val DEFAULT_BENIGN_AD_WORDS = LOCAL_BENIGN_AD_WORDS + setOf(
             "adblock", "adguard", "admin", "address", "adult", "advice", "adventure", "admission",
             "advance", "adopt", "admit", "adobe", "add", "addition", "adapt",
             "adjacent", "adjuster", "adequate", "admire", "advocate"

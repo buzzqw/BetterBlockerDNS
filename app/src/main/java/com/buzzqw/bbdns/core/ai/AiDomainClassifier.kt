@@ -62,6 +62,9 @@ class AiDomainClassifier private constructor(
         if (domain.isEmpty() || !domain.contains('.') || isIpAddress(domain) || isLocalDomain(domain)) {
             return AiDomainVerdict(domain, 0f, false, emptyList())
         }
+        if (AiSafeDomains.contains(domain)) {
+            return AiDomainVerdict(domain, 0f, false, listOf(AiSignal.SAFE_SERVICE_PREFIX))
+        }
         cache.get(domain)?.let { return it }
 
         val features = DoubleArray(nFeatures)
@@ -286,13 +289,18 @@ class AiDomainClassifier private constructor(
 
             if (out.size >= 24) {
                 var hasBrandCombo = 0.0
+                // The TLD is not part of the name that could imitate a brand:
+                // without this, share.google or any *.apple / *.amazon site
+                // looks like a "brand + other word" phishing domain.
+                val domainNoTld = domain.substringBeforeLast('.')
+                val normDomainNoTld = normDomain.substringBeforeLast('.')
                 if (sld !in OFFICIAL_BRAND_SLDS) {
                     if (isTyposquatting(sld, config.brandNames) || isTyposquatting(normSld, config.brandNames)) {
                         hasBrandCombo = 1.0
                     } else {
                         for (brand in config.brandNames) {
-                            if ((brand in domain && sld != brand) ||
-                                (brand in normDomain && (sld != brand || isIdnSpoof > 0f))
+                            if ((brand in domainNoTld && sld != brand) ||
+                                (brand in normDomainNoTld && (sld != brand || isIdnSpoof > 0f))
                             ) {
                                 hasBrandCombo = 1.0
                                 break
