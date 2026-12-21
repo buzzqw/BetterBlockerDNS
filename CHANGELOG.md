@@ -10,6 +10,10 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-21
 
+### Security update to a build tool
+- Updated a library used only to build the app, after a security advisory. It
+  is not part of the installed app, so nothing changes in how BBDNS works.
+
 ### AI Shield works with the latest model
 - AI Shield now supports the newest downloadable model, which the previous
   version could not load, so downloading it no longer leaves the feature
