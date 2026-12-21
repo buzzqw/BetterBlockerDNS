@@ -784,4 +784,57 @@
     <string name="battery_log_export_failed">无法保存电池日志</string>
     <string name="battery_log_empty">电池日志为空：请开启它并让保护运行一段时间</string>
     <string name="battery_log_cleared">电池日志已清除</string>
+
+    <!-- AI Shield and bulk log actions -->
+    <string name="ai_shield_section_title">AI Shield（实验性）</string>
+    <string name="ai_shield_model_title">设备端模型</string>
+    <string name="ai_shield_model_ready">模型已就绪：%1$s（%2$d KB）</string>
+    <string name="ai_shield_model_missing">模型尚未下载</string>
+    <string name="ai_shield_download_title">下载 / 更新模型</string>
+    <string name="ai_shield_download_busy">正在下载…</string>
+    <string name="ai_shield_download_desc">从 blockads-ai 发布页获取最新分类器（约 270 KB）</string>
+    <string name="ai_shield_download_done">模型已下载（%1$s）</string>
+    <string name="ai_shield_download_failed">模型下载失败</string>
+    <string name="ai_shield_enable_title">启用 AI Shield 拦截</string>
+    <string name="ai_shield_enable_desc">将分类器作为过滤列表未覆盖域名的补充。允许规则始终优先。</string>
+    <string name="ai_shield_enable_failed">无法下载模型：AI Shield 保持关闭</string>
+    <string name="ai_shield_sensitivity_safe">安全（80%）</string>
+    <string name="ai_shield_sensitivity_safe_desc">误报极少；仅拦截高置信度的域名</string>
+    <string name="ai_shield_sensitivity_balanced">均衡（75%）</string>
+    <string name="ai_shield_sensitivity_balanced_desc">模型作者推荐</string>
+    <string name="ai_shield_sensitivity_aggressive">激进（70%）</string>
+    <string name="ai_shield_sensitivity_aggressive_desc">拦截更多，但误报风险更高</string>
+    <string name="stats_source_ai">AI Shield</string>
+    <string name="ai_analysis_title">设备端 AI 分析（测试版）</string>
+    <string name="ai_verdict_ad">广告 / 跟踪器</string>
+    <string name="ai_verdict_suspicious">可疑</string>
+    <string name="ai_verdict_safe">安全</string>
+    <string name="ai_signal_ad_keyword">广告关键词</string>
+    <string name="ai_signal_subdomain_ad">广告子域名</string>
+    <string name="ai_signal_suspicious_tld">高风险顶级域</string>
+    <string name="ai_signal_high_entropy">高熵值</string>
+    <string name="ai_signal_safe_prefix">已知服务前缀</string>
+    <string name="ai_score_line">得分：%1$d%% — %2$s</string>
+    <string name="ai_signals_line">信号：%1$s</string>
+    <string name="ai_suggest_block">拦截此域名</string>
+    <string name="ai_suggest_block_desc">为此域名添加个人拦截规则</string>
+    <string name="ai_suggest_allow">允许此域名</string>
+    <string name="ai_suggest_allow_desc">添加优先于列表的个人允许规则</string>
+    <string name="ai_domain_blocked">域名已拦截</string>
+    <string name="ai_domain_allowed">域名已允许</string>
+    <string name="ai_no_change">未更改任何规则</string>
+    <string name="block_reason_source_ai">AI Shield</string>
+    <string name="logs_bulk_selected">已选择 %1$d 项</string>
+    <string name="logs_bulk_select_all">全部</string>
+    <string name="logs_bulk_select_none">无</string>
+    <string name="logs_bulk_select_domain">选择域名</string>
+    <string name="logs_bulk_block">拦截</string>
+    <string name="logs_bulk_cancel">取消选择</string>
+    <string name="logs_bulk_no_change">未更改任何规则</string>
+    <plurals name="logs_bulk_allowed">
+        <item quantity="other">已允许 %1$d 个域名</item>
+    </plurals>
+    <plurals name="logs_bulk_blocked">
+        <item quantity="other">已拦截 %1$d 个域名</item>
+    </plurals>
 </resources>

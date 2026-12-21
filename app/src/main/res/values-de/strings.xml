@@ -762,4 +762,59 @@
     <string name="battery_log_export_failed">Akku-Protokoll konnte nicht gespeichert werden</string>
     <string name="battery_log_empty">Das Akku-Protokoll ist leer: aktivieren und den Schutz eine Weile laufen lassen</string>
     <string name="battery_log_cleared">Akku-Protokoll gelöscht</string>
+
+    <!-- AI Shield and bulk log actions -->
+    <string name="ai_shield_section_title">AI Shield (experimentell)</string>
+    <string name="ai_shield_model_title">Modell auf dem Gerät</string>
+    <string name="ai_shield_model_ready">Modell bereit: %1$s (%2$d KB)</string>
+    <string name="ai_shield_model_missing">Modell nicht heruntergeladen</string>
+    <string name="ai_shield_download_title">Modell herunterladen / aktualisieren</string>
+    <string name="ai_shield_download_busy">Wird heruntergeladen…</string>
+    <string name="ai_shield_download_desc">Neuesten Klassifikator (ca. 270 KB) aus dem blockads-ai-Release laden</string>
+    <string name="ai_shield_download_done">Modell heruntergeladen (%1$s)</string>
+    <string name="ai_shield_download_failed">Modell-Download fehlgeschlagen</string>
+    <string name="ai_shield_enable_title">AI-Shield-Blockierung aktivieren</string>
+    <string name="ai_shield_enable_desc">Den Klassifikator als Ergänzung für Domains nutzen, die die Listen nicht abdecken. Erlauben-Regeln haben immer Vorrang.</string>
+    <string name="ai_shield_enable_failed">Das Modell konnte nicht geladen werden: AI Shield bleibt aus</string>
+    <string name="ai_shield_sensitivity_safe">Sicher (80 %)</string>
+    <string name="ai_shield_sensitivity_safe_desc">Sehr wenige Fehlalarme; blockiert nur Domains mit hoher Sicherheit</string>
+    <string name="ai_shield_sensitivity_balanced">Ausgewogen (75 %)</string>
+    <string name="ai_shield_sensitivity_balanced_desc">Von den Modellautoren empfohlen</string>
+    <string name="ai_shield_sensitivity_aggressive">Aggressiv (70 %)</string>
+    <string name="ai_shield_sensitivity_aggressive_desc">Blockiert mehr, mit höherem Risiko für Fehlalarme</string>
+    <string name="stats_source_ai">AI Shield</string>
+    <string name="ai_analysis_title">KI-Analyse auf dem Gerät (Beta)</string>
+    <string name="ai_verdict_ad">Werbung / Tracker</string>
+    <string name="ai_verdict_suspicious">Verdächtig</string>
+    <string name="ai_verdict_safe">Sicher</string>
+    <string name="ai_signal_ad_keyword">Werbe-Schlüsselwort</string>
+    <string name="ai_signal_subdomain_ad">Werbe-Subdomain</string>
+    <string name="ai_signal_suspicious_tld">riskante TLD</string>
+    <string name="ai_signal_high_entropy">hohe Entropie</string>
+    <string name="ai_signal_safe_prefix">bekanntes Dienst-Präfix</string>
+    <string name="ai_score_line">Wert: %1$d %% — %2$s</string>
+    <string name="ai_signals_line">Signale: %1$s</string>
+    <string name="ai_suggest_block">Diese Domain blockieren</string>
+    <string name="ai_suggest_block_desc">Eine eigene Blockierregel für diese Domain hinzufügen</string>
+    <string name="ai_suggest_allow">Diese Domain erlauben</string>
+    <string name="ai_suggest_allow_desc">Eine eigene Erlauben-Regel hinzufügen, die Vorrang vor den Listen hat</string>
+    <string name="ai_domain_blocked">Domain blockiert</string>
+    <string name="ai_domain_allowed">Domain erlaubt</string>
+    <string name="ai_no_change">Keine Regel geändert</string>
+    <string name="block_reason_source_ai">AI Shield</string>
+    <string name="logs_bulk_selected">%1$d ausgewählt</string>
+    <string name="logs_bulk_select_all">Alle</string>
+    <string name="logs_bulk_select_none">Keine</string>
+    <string name="logs_bulk_select_domain">Domain auswählen</string>
+    <string name="logs_bulk_block">Blockieren</string>
+    <string name="logs_bulk_cancel">Auswahl aufheben</string>
+    <string name="logs_bulk_no_change">Keine Regeln geändert</string>
+    <plurals name="logs_bulk_allowed">
+        <item quantity="one">%1$d Domain erlaubt</item>
+        <item quantity="other">%1$d Domains erlaubt</item>
+    </plurals>
+    <plurals name="logs_bulk_blocked">
+        <item quantity="one">%1$d Domain blockiert</item>
+        <item quantity="other">%1$d Domains blockiert</item>
+    </plurals>
 </resources>

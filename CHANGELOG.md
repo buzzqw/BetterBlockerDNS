@@ -10,6 +10,12 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-21
 
+### AI Shield and log selection in your language
+- The AI Shield screens and the multiple-selection actions in the log are now
+  translated into German, Spanish, French, Brazilian Portuguese and Simplified
+  Chinese, and the selection actions into Italian. Before, they appeared in
+  English in those languages.
+
 ### Automatic security checks updated
 - Updated the code scanning and secret scanning actions that run on the project. This does not affect the app.
 

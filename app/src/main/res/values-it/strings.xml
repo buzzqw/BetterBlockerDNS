@@ -833,4 +833,20 @@
     <string name="block_reason_source_ai">AI Shield</string>
     <string name="stats_source_ai">AI Shield</string>
 
+    <!-- Bulk log actions -->
+    <string name="logs_bulk_selected">%1$d selezionati</string>
+    <string name="logs_bulk_select_all">Tutti</string>
+    <string name="logs_bulk_select_none">Nessuno</string>
+    <string name="logs_bulk_select_domain">Seleziona dominio</string>
+    <string name="logs_bulk_block">Blocca</string>
+    <string name="logs_bulk_cancel">Annulla selezione</string>
+    <string name="logs_bulk_no_change">Nessuna regola modificata</string>
+    <plurals name="logs_bulk_allowed">
+        <item quantity="one">%1$d dominio consentito</item>
+        <item quantity="other">%1$d domini consentiti</item>
+    </plurals>
+    <plurals name="logs_bulk_blocked">
+        <item quantity="one">%1$d dominio bloccato</item>
+        <item quantity="other">%1$d domini bloccati</item>
+    </plurals>
 </resources>
