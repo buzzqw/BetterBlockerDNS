@@ -10,6 +10,9 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-21
 
+### Automatic security checks updated
+- Updated the code scanning and secret scanning actions that run on the project. This does not affect the app.
+
 ### AppCompat library updated
 - Updated the AppCompat support library to its latest version. No visible change expected.
 
