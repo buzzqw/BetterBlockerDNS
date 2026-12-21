@@ -8,7 +8,7 @@
  *
  * Ported from BlockAds Android (app.pwhs.blockads.utils.AiDomainClassifier),
  * https://github.com/pass-with-high-score/blockads-android, GPL-3.0.
- * BTRE model data: https://github.com/pass-with-high-score/blockads-ai (MIT).
+ * Model data: https://github.com/pass-with-high-score/blockads-ai (MIT).
  */
 package com.buzzqw.bbdns.core.ai
 
@@ -39,11 +39,11 @@ data class AiDomainVerdict(
 
 /**
  * Zero-dependency on-device domain classifier executing the BTRE v1 binary tree ensemble
- * downloaded on demand from pass-with-high-score/blockads-ai (HistGradientBoostingClassifier,
- * 24 lexical/ad/telemetry/threat features with dynamic `model_meta.json` config).
+ * (16 / 24 / 25 features) optionally paired with Stage 1 CNGR v1 char n-gram model
+ * downloaded on demand from pass-with-high-score/blockads-ai.
  */
 class AiDomainClassifier private constructor(
-    private val nFeatures: Int,
+    val nFeatures: Int,
     private val nTrees: Int,
     private val baseValue: Float,
     private val treeOffsets: IntArray,
@@ -52,6 +52,7 @@ class AiDomainClassifier private constructor(
     private val trueChildren: IntArray,
     private val falseChildren: IntArray,
     private val values: FloatArray,
+    private val charNgramModel: AiCharNgramModel? = null,
     val config: AiModelConfig = AiModelConfig.DEFAULT,
     val threshold: Float = config.decisionThreshold
 ) {
@@ -68,7 +69,7 @@ class AiDomainClassifier private constructor(
         cache.get(domain)?.let { return it }
 
         val features = DoubleArray(nFeatures)
-        val signals = extractFeatures(domain, features, config)
+        val signals = extractFeatures(domain, features, config, charNgramModel)
         val prob = evaluateTrees(features)
         val verdict = AiDomainVerdict(
             domain = domain,
@@ -109,6 +110,7 @@ class AiDomainClassifier private constructor(
         const val DEFAULT_THRESHOLD = AiModelConfig.DEFAULT_THRESHOLD
         const val MODEL_DIR = "ai"
         const val MODEL_FILENAME = "adblock_trees.bin"
+        const val CHAR_NGRAM_FILENAME = "adblock_char_ngram.bin"
         const val META_FILENAME = "model_meta.json"
         const val BLOCK_REASON_AI_SHIELD = "ai_shield"
 
@@ -116,6 +118,8 @@ class AiDomainClassifier private constructor(
         private var instance: AiDomainClassifier? = null
 
         fun modelFile(context: Context): File = File(File(context.filesDir, MODEL_DIR), MODEL_FILENAME)
+
+        fun charNgramFile(context: Context): File = File(File(context.filesDir, MODEL_DIR), CHAR_NGRAM_FILENAME)
 
         fun metaFile(context: Context): File = File(File(context.filesDir, MODEL_DIR), META_FILENAME)
 
@@ -137,6 +141,20 @@ class AiDomainClassifier private constructor(
             instance
         }
 
+        fun peekFeatureCount(bytes: ByteArray): Int {
+            require(bytes.size >= 16) { "BTRE file too small" }
+            val buf = ByteBuffer.wrap(bytes, 0, 16).order(ByteOrder.LITTLE_ENDIAN)
+            require(
+                buf.get() == 'B'.code.toByte() &&
+                    buf.get() == 'T'.code.toByte() &&
+                    buf.get() == 'R'.code.toByte() &&
+                    buf.get() == 'E'.code.toByte()
+            ) { "Invalid BTRE magic" }
+            val version = buf.short.toInt() and 0xFFFF
+            require(version == 1) { "Unsupported BTRE version: $version" }
+            return buf.short.toInt() and 0xFFFF
+        }
+
         private fun loadFromStorage(context: Context): AiDomainClassifier? {
             val bin = modelFile(context)
             if (!bin.isFile || bin.length() < 20) return null
@@ -144,15 +162,22 @@ class AiDomainClassifier private constructor(
                 val meta = metaFile(context)
                 if (meta.isFile) AiModelConfig.fromJson(meta.readText()) else AiModelConfig.DEFAULT
             }.getOrDefault(AiModelConfig.DEFAULT)
+            val ngram = runCatching {
+                val nf = charNgramFile(context)
+                if (nf.isFile && nf.length() >= 20) {
+                    nf.inputStream().use { AiCharNgramModel.fromStream(it) }
+                } else null
+            }.getOrNull()
             return runCatching {
-                bin.inputStream().use { fromStream(it, config) }
+                bin.inputStream().use { fromStream(it, config, charNgramModel = ngram) }
             }.getOrNull()
         }
 
         fun fromStream(
             input: InputStream,
             config: AiModelConfig = AiModelConfig.DEFAULT,
-            threshold: Float = config.decisionThreshold
+            threshold: Float = config.decisionThreshold,
+            charNgramModel: AiCharNgramModel? = null
         ): AiDomainClassifier {
             val bytes = input.readBytes()
             val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
@@ -167,7 +192,14 @@ class AiDomainClassifier private constructor(
             val version = buf.short.toInt() and 0xFFFF
             require(version == 1) { "Unsupported BTRE version: $version" }
             val nFeatures = buf.short.toInt() and 0xFFFF
-            require(nFeatures == 16 || nFeatures == 24) { "Unsupported feature count: $nFeatures" }
+            require(nFeatures == 16 || nFeatures == 24 || nFeatures == 25) {
+                "Unsupported feature count: $nFeatures"
+            }
+            if (nFeatures == 25) {
+                require(charNgramModel != null) {
+                    "25-feature BTRE model requires CNGR v1 char n-gram model"
+                }
+            }
             val nTrees = buf.short.toInt() and 0xFFFF
             require(nTrees > 0) { "BTRE contains no trees" }
             buf.short // reserved
@@ -199,6 +231,7 @@ class AiDomainClassifier private constructor(
                 trueChildren = trueChildren,
                 falseChildren = falseChildren,
                 values = values,
+                charNgramModel = charNgramModel,
                 config = config,
                 threshold = threshold
             )
@@ -212,7 +245,7 @@ class AiDomainClassifier private constructor(
 
         fun isIpAddress(host: String): Boolean {
             if (host.isEmpty()) return false
-            if (':' in host) return true // IPv6 literal
+            if (':' in host) return true
             var dots = 0
             for (ch in host) {
                 if (ch == '.') dots++
@@ -228,7 +261,8 @@ class AiDomainClassifier private constructor(
         internal fun extractFeatures(
             domain: String,
             out: DoubleArray,
-            config: AiModelConfig = AiModelConfig.DEFAULT
+            config: AiModelConfig = AiModelConfig.DEFAULT,
+            charNgramModel: AiCharNgramModel? = null
         ): List<AiSignal> {
             val (normDomain, isIdnSpoof) = decodePunycodeAndHomoglyphs(domain, config.brandNames)
             val (subdomains, sld) = splitDomainParts(domain)
@@ -298,9 +332,17 @@ class AiDomainClassifier private constructor(
                     if (isTyposquatting(sld, config.brandNames) || isTyposquatting(normSld, config.brandNames)) {
                         hasBrandCombo = 1.0
                     } else {
+                        // Whole-word match (the v13 model was trained this way):
+                        // "rappler" or "pineapple" contain "apple" but are not
+                        // imitations of it.
+                        val tokSet = splitTokens(domainNoTld).toSet()
+                        val normTokSet = splitTokens(normDomainNoTld).toSet()
+                        val sldHasPhish = config.phishingKeywords.any { it in sld || it in normSld }
                         for (brand in config.brandNames) {
-                            if ((brand in domainNoTld && sld != brand) ||
-                                (brand in normDomainNoTld && (sld != brand || isIdnSpoof > 0f))
+                            if ((brand in tokSet && sld != brand) ||
+                                (brand in normTokSet && (sld != brand || isIdnSpoof > 0f)) ||
+                                (isIdnSpoof > 0f && brand in normDomainNoTld) ||
+                                (sldHasPhish && sld != brand && (brand in sld || brand in normSld))
                             ) {
                                 hasBrandCombo = 1.0
                                 break
@@ -325,6 +367,10 @@ class AiDomainClassifier private constructor(
                 out[21] = isDdnsTunnel
                 out[22] = hasCrypto
                 out[23] = sldEntropy
+            }
+
+            if (out.size >= 25 && charNgramModel != null) {
+                out[24] = charNgramModel.score(domain)
             }
 
             return buildList(5) {
@@ -377,6 +423,8 @@ class AiDomainClassifier private constructor(
         private fun isTyposquatting(sld: String, brandNames: Set<String>): Boolean {
             for (brand in brandNames) {
                 if (sld == brand) return false
+                // Avoid flagging short <1-2 letters>bank names (bbank, vbank, mmbank) as mbbank/vpbank typosquats
+                if (brand.endsWith("bank") && sld.endsWith("bank") && brand.length <= 6) continue
                 val maxDist = if (brand.length >= 9) 2 else 1
                 if (kotlin.math.abs(sld.length - brand.length) > maxDist) continue
                 val dist = levenshtein(sld, brand)
@@ -422,6 +470,11 @@ class AiDomainClassifier private constructor(
                     return 1
                 }
             }
+            if (token.endsWith("ads") && token.length >= 6) {
+                if (token !in config.benignAdsWords && config.benignAdsSuffixes.none { token.endsWith(it) }) {
+                    return 1
+                }
+            }
             for (root in config.adRoots) {
                 if (root in token) return 1
             }
@@ -447,11 +500,11 @@ class AiDomainClassifier private constructor(
 
         private val OFFICIAL_BRAND_SLDS = setOf(
             "google", "googleapis", "googleusercontent", "googlevideo", "googlemail",
-            "googlesource", "gstatic", "apple", "icloud", "mzstatic", "paypal",
+            "googlesource", "gstatic", "apple", "icloud", "mzstatic", "paypal", "paypalobjects",
             "microsoft", "microsoftonline", "microsoftpersonalcontent", "live", "azure",
             "facebook", "fbcdn", "instagram", "whatsapp", "amazon", "amazonaws",
             "cloudfront", "netflix", "nflxvideo", "twitter", "twimg", "telegram",
-            "binance", "coinbase", "vietcombank", "techcombank", "mbbank", "vpbank",
+            "binance", "trbinance", "coinbase", "vietcombank", "techcombank", "mbbank", "vpbank",
             "bidv", "agribank", "shopee", "shopeemobile", "lazada", "tiki", "tikicdn",
             "zalo", "zalocdn", "metamask"
         )

@@ -10,6 +10,12 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-21
 
+### AI Shield works with the latest model
+- AI Shield now supports the newest downloadable model, which the previous
+  version could not load, so downloading it no longer leaves the feature
+  inactive. The new model makes fewer mistakes on legitimate sites such as news
+  outlets, and still catches fake login and brand-imitation pages.
+
 ### AI Shield no longer blocks news and Google sharing links
 - Fixed AI Shield wrongly blocking Adnkronos and the Google link used to share
   Drive files (share.google). It also stops treating names that merely end in a
