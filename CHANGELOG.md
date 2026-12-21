@@ -10,6 +10,9 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-21
 
+### Build tools updated
+- Updated the tools used to build the app (Gradle, the Android build plugin and the dependency-injection compiler). Nothing changes in how BBDNS works.
+
 ### Security update to a build tool
 - Updated a library used only to build the app, after a security advisory. It
   is not part of the installed app, so nothing changes in how BBDNS works.
