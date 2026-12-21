@@ -108,7 +108,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            // When the release key is available, sign the debug build with it
+            // too: it then installs over the release app without losing data.
+            signingConfig = if (bbdnsHasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             isDebuggable = true
         }
     }

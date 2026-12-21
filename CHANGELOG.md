@@ -10,6 +10,11 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-21
 
+### Debug builds keep your data
+- Test builds are now signed with the same key as the release app when it is
+  available, so they install over the release version without erasing your
+  settings and lists.
+
 ### AI Shield (optional)
 - Added an optional AI Shield in Settings > Behavior. It looks at domains that
   your lists and rules did not block and blocks the ones that look like ads,
