@@ -47,4 +47,31 @@ class AiFalsePositiveTest {
         assertEquals(1.0, features("google-verify.com")[17], 0.0)
         assertEquals(1.0, features("paypall.com")[17], 0.0)
     }
+
+    private fun shapeOnly(domain: String): Boolean {
+        val f = features(domain)
+        return !AiDomainClassifier.hasConcreteEvidence(domain, f) && AiDomainClassifier.looksLikeWords(domain)
+    }
+
+    @Test
+    fun readableNamesWithoutCluesAreShapeOnly() {
+        assertTrue(shapeOnly("miamammausalinux.org"))
+        assertTrue(shapeOnly("corrieredellasera.it"))
+        assertTrue(shapeOnly("punto-informatico.it"))
+        assertTrue(shapeOnly("giallozafferano.it"))
+        assertTrue(shapeOnly("salvatorearanzulla.it"))
+    }
+
+    @Test
+    fun clearSignalsAndRandomNamesAreNotShapeOnly() {
+        assertFalse(shapeOnly("doubleclick.net"))
+        assertFalse(shapeOnly("pubads.g.doubleclick.net"))
+        assertFalse(shapeOnly("tracking.example.com"))
+        assertFalse(shapeOnly("xjq7k2lmz.com"))
+        assertFalse(shapeOnly("qwzrtplk.top"))
+        assertFalse(shapeOnly("cdn.mxpnl.com"))
+        assertFalse(shapeOnly("mmstat.com"))
+        assertFalse(shapeOnly("google-verify.com"))
+        assertFalse(shapeOnly("paypal-login.com"))
+    }
 }

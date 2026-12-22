@@ -8,6 +8,17 @@ listed newest first.
 
 Entries dated before 2026-11-07 are kept from the project's earlier history.
 
+## 2026-12-22
+
+### AI Shield no longer blocks Italian sites with long names
+- AI Shield now blocks a site only when it finds a concrete reason, such as an
+  advertising or tracking word, a suspicious extension, an imitation of a
+  well-known brand or a name that looks random. Sites whose names are simply
+  long, readable words, which the model often mistook for ads (for example
+  miamammausalinux.org, corrieredellasera.it, punto-informatico.it and
+  giallozafferano.it), are no longer blocked. Ad and tracking domains are still
+  caught as before.
+
 ## 2026-12-21
 
 ### AI Shield and log selection in your language

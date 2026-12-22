@@ -70,7 +70,14 @@ class AiDomainClassifier private constructor(
 
         val features = DoubleArray(nFeatures)
         val signals = extractFeatures(domain, features, config, charNgramModel)
-        val prob = evaluateTrees(features)
+        var prob = evaluateTrees(features)
+        // The model may only block when it has a concrete reason. A readable
+        // name with no ad, tracking or phishing clue is scored on its shape
+        // alone, and long words from languages the model was not trained on
+        // (corrieredellasera.it, miamammausalinux.org) look random to it.
+        if (prob > SHAPE_ONLY_MAX_SCORE && !hasConcreteEvidence(domain, features) && looksLikeWords(domain)) {
+            prob = SHAPE_ONLY_MAX_SCORE
+        }
         val verdict = AiDomainVerdict(
             domain = domain,
             score = prob,
@@ -236,6 +243,61 @@ class AiDomainClassifier private constructor(
                 threshold = threshold
             )
         }
+
+        /**
+         * Highest score for a domain blocked on its shape alone: below the
+         * lowest "suspicious" mark in the log details, so it is shown as safe.
+         */
+        const val SHAPE_ONLY_MAX_SCORE = 0.45f
+
+        /**
+         * True when [features] hold a reason to block beyond the look of the
+         * name: an ad or tracking word, a suspicious TLD, digits, or (with the
+         * 24/25-feature models) punycode, a brand imitation, a phishing word,
+         * free hosting, a dynamic DNS or tunnel service, or a crypto word.
+         */
+        internal fun hasConcreteEvidence(domain: String, features: DoubleArray): Boolean {
+            if (features[4] > 0.0 || features[14] > 0.0 || features[2] > 0.0) return true
+            if (domain.any { it in '0'..'9' }) return true
+            if (features.size >= 24) {
+                for (i in intArrayOf(16, 17, 18, 20, 21, 22)) {
+                    if (features[i] > 0.0) return true
+                }
+            }
+            return false
+        }
+
+        /**
+         * True when the name (without its TLD) reads like real words: only
+         * letters and hyphens, at least 30% vowels, and no label with more
+         * than four consonants in a row. Random strings such as xjq7k2lmz or
+         * mxpnl fail this, so the model can still block them.
+         */
+        internal fun looksLikeWords(domain: String): Boolean {
+            val (subdomains, sld) = splitDomainParts(domain)
+            val labels = subdomains + sld
+            var letters = 0
+            var vowels = 0
+            for (label in labels) {
+                if (label.isEmpty()) return false
+                var run = 0
+                for (ch in label) {
+                    when {
+                        ch == '-' -> run = 0
+                        ch !in 'a'..'z' -> return false
+                        ch in VOWELS -> { letters++; vowels++; run = 0 }
+                        else -> {
+                            letters++
+                            run++
+                            if (run > 4) return false
+                        }
+                    }
+                }
+            }
+            return letters >= 4 && vowels >= letters * 0.3
+        }
+
+        private const val VOWELS = "aeiouy"
 
         internal fun normalizeDomain(raw: String): String {
             var d = raw.trim().lowercase().trimEnd('.')
