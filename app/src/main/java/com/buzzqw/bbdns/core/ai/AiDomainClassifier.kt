@@ -75,7 +75,7 @@ class AiDomainClassifier private constructor(
         // name with no ad, tracking or phishing clue is scored on its shape
         // alone, and long words from languages the model was not trained on
         // (corrieredellasera.it, miamammausalinux.org) look random to it.
-        if (prob > SHAPE_ONLY_MAX_SCORE && !hasConcreteEvidence(domain, features) && looksLikeWords(domain)) {
+        if (prob > SHAPE_ONLY_MAX_SCORE && isShapeOnly(domain, features)) {
             prob = SHAPE_ONLY_MAX_SCORE
         }
         val verdict = AiDomainVerdict(
@@ -251,14 +251,40 @@ class AiDomainClassifier private constructor(
         const val SHAPE_ONLY_MAX_SCORE = 0.45f
 
         /**
-         * True when [features] hold a reason to block beyond the look of the
-         * name: an ad or tracking word, a suspicious TLD, digits, or (with the
-         * 24/25-feature models) punycode, a brand imitation, a phishing word,
-         * free hosting, a dynamic DNS or tunnel service, or a crypto word.
+         * True when nothing but the look of the name speaks against [domain],
+         * so the model's score is not enough to block it: no concrete reason
+         * ([hasConcreteEvidence]) and a name that reads like real words. On
+         * cloud and CDN hosts a random-looking first part is normal
+         * (d1v5b45xd905zm.cloudfront.net), so there only the concrete reasons
+         * count, digits excluded.
          */
-        internal fun hasConcreteEvidence(domain: String, features: DoubleArray): Boolean {
-            if (features[4] > 0.0 || features[14] > 0.0 || features[2] > 0.0) return true
-            if (domain.any { it in '0'..'9' }) return true
+        internal fun isShapeOnly(domain: String, features: DoubleArray): Boolean {
+            val onInfra = INFRA_SUFFIXES.any { domain == it || domain.endsWith(".$it") }
+            if (hasConcreteEvidence(domain, features, countDigits = !onInfra)) return false
+            return onInfra || looksLikeWords(domain)
+        }
+
+        /**
+         * True when there is a reason to block beyond the look of the name: an
+         * ad or tracking word, a tracking label (tag, stats, audit...), a
+         * suspicious TLD, digits mixed into letters, or (with the 24/25-feature
+         * models) punycode,
+         * a brand imitation, a phishing word, free hosting, a dynamic DNS or
+         * tunnel service, or a crypto word.
+         */
+        internal fun hasConcreteEvidence(
+            domain: String,
+            features: DoubleArray,
+            countDigits: Boolean = true
+        ): Boolean {
+            if (features[4] > 0.0 || features[14] > 0.0) return true
+            if (countDigits && hasEmbeddedDigit(domain)) return true
+            // The downloaded metadata may shorten the TLD list (v13 dropped
+            // .info and .site), but spam on those TLDs is still a clue here.
+            if (AiModelConfig.DEFAULT_SUSPICIOUS_TLDS.any { domain.endsWith(it) }) return true
+            val (subdomains, sld) = splitDomainParts(domain)
+            if (subdomains.any { sub -> splitTokens(sub).any { it in TRACKING_LABELS } }) return true
+            if (TRACKING_SLD_PARTS.any { it in sld }) return true
             if (features.size >= 24) {
                 for (i in intArrayOf(16, 17, 18, 20, 21, 22)) {
                     if (features[i] > 0.0) return true
@@ -269,9 +295,11 @@ class AiDomainClassifier private constructor(
 
         /**
          * True when the name (without its TLD) reads like real words: only
-         * letters and hyphens, at least 30% vowels, and no label with more
-         * than four consonants in a row. Random strings such as xjq7k2lmz or
-         * mxpnl fail this, so the model can still block them.
+         * letters and hyphens (a number may only close a word, as in images2
+         * or s3), at least 25% vowels, and no label with more than five
+         * consonants in a row (so abbreviations such as cartabcc pass).
+         * Random strings such as xjq7k2lmz or mxpnl fail this, so the model
+         * can still block them.
          */
         internal fun looksLikeWords(domain: String): Boolean {
             val (subdomains, sld) = splitDomainParts(domain)
@@ -281,21 +309,53 @@ class AiDomainClassifier private constructor(
             for (label in labels) {
                 if (label.isEmpty()) return false
                 var run = 0
-                for (ch in label) {
+                for ((i, ch) in label.withIndex()) {
                     when {
                         ch == '-' -> run = 0
+                        ch in '0'..'9' -> {
+                            if (i + 1 < label.length && label[i + 1] in 'a'..'z') return false
+                            run = 0
+                        }
                         ch !in 'a'..'z' -> return false
                         ch in VOWELS -> { letters++; vowels++; run = 0 }
                         else -> {
                             letters++
                             run++
-                            if (run > 4) return false
+                            if (run > 5) return false
                         }
                     }
                 }
             }
-            return letters >= 4 && vowels >= letters * 0.3
+            return letters >= 4 && vowels >= letters * 0.25
         }
+
+        /**
+         * True when a digit sits before a letter in a label (xjq7k2lmz, 2mdn,
+         * d1v5b45): typical of generated names. A number that closes a word
+         * (images2, s3, api16-access, eu-west-1) is not counted.
+         */
+        internal fun hasEmbeddedDigit(domain: String): Boolean {
+            for (i in 0 until domain.length - 1) {
+                if (domain[i] in '0'..'9' && domain[i + 1] in 'a'..'z') return true
+            }
+            return false
+        }
+
+        /** Subdomain words used by tracking and measurement hosts. */
+        private val TRACKING_LABELS = setOf(
+            "tag", "tags", "audit", "stat", "stats", "collect", "collector",
+            "counter", "insights", "measure", "measurement"
+        )
+
+        /** Parts of a site name that mark a tracking service. */
+        private val TRACKING_SLD_PARTS = listOf("insights", "tagmanager", "tagservices")
+
+        /** Cloud and CDN hosts whose first label is usually a random id. */
+        private val INFRA_SUFFIXES = listOf(
+            "cloudfront.net", "amazonaws.com", "googleapis.com", "googleusercontent.com",
+            "gstatic.com", "akamaized.net", "akamaihd.net", "edgekey.net", "edgesuite.net",
+            "azureedge.net", "fastly.net", "r2.dev", "b-cdn.net"
+        )
 
         private const val VOWELS = "aeiouy"
 

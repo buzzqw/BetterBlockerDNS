@@ -10,6 +10,16 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-22
 
+### AI Shield no longer blocks banks, cloud services and readable site names
+- Tuned with real browsing logs: AI Shield no longer blocks the CartaBCC
+  banking site, files that apps such as Satispay load from cloud storage,
+  pages served from content networks with random-looking addresses, Google
+  services, Xiaomi's app store or newspaper image servers, which the latest
+  AI model often mistook for ads. A number at the end of a name (images2, s3)
+  no longer counts as suspicious, while names with numbers mixed into random
+  letters still do. Tracking hosts named "tag", "stats", "audit" or "insights"
+  and spam sites with .info or .site extensions are still blocked.
+
 ### AI Shield no longer blocks Italian sites with long names
 - AI Shield now blocks a site only when it finds a concrete reason, such as an
   advertising or tracking word, a suspicious extension, an imitation of a

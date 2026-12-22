@@ -49,8 +49,7 @@ class AiFalsePositiveTest {
     }
 
     private fun shapeOnly(domain: String): Boolean {
-        val f = features(domain)
-        return !AiDomainClassifier.hasConcreteEvidence(domain, f) && AiDomainClassifier.looksLikeWords(domain)
+        return AiDomainClassifier.isShapeOnly(domain, features(domain))
     }
 
     @Test
@@ -60,6 +59,18 @@ class AiFalsePositiveTest {
         assertTrue(shapeOnly("punto-informatico.it"))
         assertTrue(shapeOnly("giallozafferano.it"))
         assertTrue(shapeOnly("salvatorearanzulla.it"))
+        assertTrue(shapeOnly("titolari.cartabcc.it"))
+        assertTrue(shapeOnly("app.cartabcc.it"))
+        assertTrue(shapeOnly("images2-comm.rcsobjects.it"))
+        assertTrue(shapeOnly("h3.market.xiaomi.com"))
+    }
+
+    @Test
+    fun randomIdsOnCloudHostsAreShapeOnly() {
+        assertTrue(shapeOnly("d1v5b45xd905zm.cloudfront.net"))
+        assertTrue(shapeOnly("public-satispay-com.s3.amazonaws.com"))
+        assertTrue(shapeOnly("myphonenumbers-pa.googleapis.com"))
+        assertFalse(shapeOnly("firebaselogging-pa.googleapis.com"))
     }
 
     @Test
@@ -73,5 +84,10 @@ class AiFalsePositiveTest {
         assertFalse(shapeOnly("mmstat.com"))
         assertFalse(shapeOnly("google-verify.com"))
         assertFalse(shapeOnly("paypal-login.com"))
+        assertFalse(shapeOnly("tag.movingup.it"))
+        assertFalse(shapeOnly("audit.imrworldwide.com"))
+        assertFalse(shapeOnly("static.cloudflareinsights.com"))
+        assertFalse(shapeOnly("luck.greatboard.info"))
+        assertFalse(shapeOnly("s0.2mdn.net"))
     }
 }
