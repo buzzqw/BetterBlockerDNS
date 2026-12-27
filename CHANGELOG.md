@@ -10,6 +10,16 @@ Entries dated before 2026-11-07 are kept from the project's earlier history.
 
 ## 2026-12-27
 
+### Release 1.0.60
+- Version 1.0.60 adds the optional AI Shield: it looks at the domains your lists
+  and rules did not block and stops the ones that look like ads, trackers or
+  phishing. It is off by default, works entirely on the device after a small
+  model download, and never overrides your allowlist.
+- AI Shield was tuned on real use, so banks, cloud services, news sites with
+  long names and the GPS assistance files of MediaTek phones are not blocked.
+- The AI Shield screens and the multiple-selection actions in the log are
+  translated into all the app's languages.
+
 ### AI Shield no longer blocks GPS assistance files on MediaTek phones
 - After a week of real use, AI Shield was found to block the small files that
   phones with a MediaTek chip download to find their position faster, because
