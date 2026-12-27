@@ -8,6 +8,17 @@ listed newest first.
 
 Entries dated before 2026-11-07 are kept from the project's earlier history.
 
+## 2026-12-27
+
+### AI Shield no longer blocks GPS assistance files on MediaTek phones
+- After a week of real use, AI Shield was found to block the small files that
+  phones with a MediaTek chip download to find their position faster, because
+  "MediaTek" looked like an advertising word. They are now allowed.
+- Readable .info sites, such as the Guardian Project app repository used by
+  F-Droid, are no longer blocked just for their extension. Names on .info that
+  look random or contain advertising or tracking words are still blocked, and
+  your blocklists work as before.
+
 ## 2026-12-22
 
 ### AI Shield no longer blocks banks, cloud services and readable site names

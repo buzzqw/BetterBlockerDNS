@@ -140,7 +140,7 @@ data class AiModelConfig(
         val DEFAULT_SUSPICIOUS_TLDS = listOf(
             ".bar", ".beauty", ".best", ".bid", ".buzz", ".cam", ".casa", ".cf",
             ".cfd", ".click", ".cyou", ".date", ".degree", ".fit", ".ga", ".gq",
-            ".hair", ".icu", ".info", ".link", ".live", ".loan", ".men", ".ml",
+            ".hair", ".icu", ".link", ".live", ".loan", ".men", ".ml",
             ".mom", ".monster", ".mov", ".online", ".party", ".quest", ".racing",
             ".rest", ".review", ".sbs", ".site", ".skin", ".stream", ".surf",
             ".tk", ".tokyo", ".top", ".trade", ".uno", ".vip", ".win", ".work",

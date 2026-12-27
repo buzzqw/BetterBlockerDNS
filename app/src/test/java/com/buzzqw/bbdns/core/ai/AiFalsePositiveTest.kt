@@ -87,7 +87,23 @@ class AiFalsePositiveTest {
         assertFalse(shapeOnly("tag.movingup.it"))
         assertFalse(shapeOnly("audit.imrworldwide.com"))
         assertFalse(shapeOnly("static.cloudflareinsights.com"))
-        assertFalse(shapeOnly("luck.greatboard.info"))
         assertFalse(shapeOnly("s0.2mdn.net"))
+    }
+
+    @Test
+    fun mediateInsideAnotherWordIsNotAnAdName() {
+        assertTrue(shapeOnly("sfepodownload.mediatek.com"))
+        assertTrue(shapeOnly("sgepodownload.mediatek.com"))
+        assertTrue(shapeOnly("mediateca.it"))
+        assertFalse(shapeOnly("mediate.example.com"))
+        assertFalse(shapeOnly("ads.mediatek.com"))
+    }
+
+    @Test
+    fun readableInfoSitesAreShapeOnly() {
+        assertTrue(shapeOnly("guardianproject.info"))
+        assertFalse(shapeOnly("xjq7k2lmz.info"))
+        assertFalse(shapeOnly("tracking.example.info"))
+        assertFalse(shapeOnly("example.site"))
     }
 }

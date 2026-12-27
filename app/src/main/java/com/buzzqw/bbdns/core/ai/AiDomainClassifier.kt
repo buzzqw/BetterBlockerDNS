@@ -280,7 +280,8 @@ class AiDomainClassifier private constructor(
             if (features[4] > 0.0 || features[14] > 0.0) return true
             if (countDigits && hasEmbeddedDigit(domain)) return true
             // The downloaded metadata may shorten the TLD list (v13 dropped
-            // .info and .site), but spam on those TLDs is still a clue here.
+            // .site), but spam on those TLDs is still a clue here. The list
+            // leaves out .info, which many ordinary projects use.
             if (AiModelConfig.DEFAULT_SUSPICIOUS_TLDS.any { domain.endsWith(it) }) return true
             val (subdomains, sld) = splitDomainParts(domain)
             if (subdomains.any { sub -> splitTokens(sub).any { it in TRACKING_LABELS } }) return true
@@ -598,6 +599,9 @@ class AiDomainClassifier private constructor(
                 }
             }
             for (root in config.adRoots) {
+                // "mediate" also opens ordinary words and names (MediaTek,
+                // mediateca), so it counts only where the word ends there.
+                if (root == "mediate" && !token.endsWith(root)) continue
                 if (root in token) return 1
             }
             return 0
