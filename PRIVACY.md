@@ -1,6 +1,6 @@
 # Privacy policy
 
-**BetterBlockerDNS (BBDNS)** — last updated 25 November 2026
+**BetterBlockerDNS (BBDNS)** — last updated 27 December 2026
 
 BBDNS is a DNS filtering app for Android. It runs entirely on your phone and
 has no servers of its own. This policy explains what the app does with your
@@ -24,6 +24,11 @@ your device, and there is nothing to send: the app has no backend.
   without BBDNS. The choice is yours and can be changed at any time.
 - **List downloads.** Blocklists are downloaded from the public sources you
   enable (for example HaGeZi or StevenBlack). Those servers see the download
+  request, as with any file download from your phone.
+- **AI Shield (optional, off by default).** When you turn it on, domains that
+  no list or rule covers are checked by a small model that runs on the phone:
+  no domain is sent anywhere for this check. The model is downloaded from a
+  public GitHub release only when you ask for it, and GitHub sees that download
   request, as with any file download from your phone.
 - **Version check.** When you open the app, at most once a day, it asks the
   public GitHub Releases API for the latest version so it can show whether an
@@ -49,7 +54,7 @@ your device, and there is nothing to send: the app has no backend.
 | Permission | Purpose |
 |---|---|
 | VPN service (asked by Android) | Create the local tunnel where DNS filtering happens. BBDNS never routes your traffic through an external server; the tunnel starts and ends on your phone. |
-| Internet and network state | Forward allowed DNS queries, download the lists you enable, check for a new release on GitHub, detect Wi-Fi and mobile networks. |
+| Internet and network state | Forward allowed DNS queries, download the lists you enable and, if you ask for it, the AI Shield model, check for a new release on GitHub, detect Wi-Fi and mobile networks. |
 | Installed apps (`QUERY_ALL_PACKAGES`) | Show the list of apps so you can create per-app rules. The list never leaves the device. |
 | Foreground service and notifications | Keep protection running and show its status. |
 | Start at boot | Restore protection after the phone restarts, only if you asked for it. |

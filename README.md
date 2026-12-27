@@ -138,6 +138,11 @@ suggestions go to the [issue tracker](https://github.com/buzzqw/BetterBlockerDNS
   domains, plus your own allow and block rules. ABP/uBlock lists work for their
   hostname rules (`||ads.example.com^`): element hiding, scriptlets and path
   filters are skipped because DNS cannot see them.
+- **AI Shield (optional, experimental)**: a second check for domains that no
+  list or rule covers. It blocks the ones that look like ads, trackers or
+  phishing. It is off by default: turn it on in *Settings → Behavior*, where
+  you also download its small model (about 270 KB) and choose the sensitivity.
+  Domains are checked on the phone, and your allow rules always win.
 - **Automatic list updates**, every 6 hours to once a week.
 
 ### DNS
@@ -172,7 +177,8 @@ suggestions go to the [issue tracker](https://github.com/buzzqw/BetterBlockerDNS
   notification or an automation app.
 - **Logs and statistics**: block rate, top blocked domains and apps, which
   blocklists caused the blocks and their share, 30-day history, and "why was
-  this blocked?" for any domain. Turn on *Detailed logs*
+  this blocked?" for any domain. Touch and hold a domain in the log to select
+  several and allow or block them together. Turn on *Detailed logs*
   for full hostnames, ports and endpoints.
 
 ### Everyday use
@@ -193,7 +199,8 @@ BBDNS creates a **local VPN** on the phone. Android sends all traffic through
 it, and the packet engine (written in C, from NetGuard) handles it on the
 device:
 
-1. **DNS queries** are checked against the enabled lists and your rules. A
+1. **DNS queries** are checked against the enabled lists and your rules, then
+   by AI Shield if you turned it on. A
    blocked domain gets an empty answer, so the app never connects to it — or,
    if *Notice page* is on, an address that leads to a page on the phone that
    explains the block. An allowed query goes to the resolver you chose, over
@@ -212,9 +219,9 @@ with another VPN app.
 - Filtering happens **on the phone**. BBDNS has no servers, accounts, ads,
   analytics or crash reporting.
 - The network requests BBDNS makes itself are **DNS queries** to the resolver
-  you choose, **list downloads** from the sources you enable and a **version
-  check** against GitHub Releases when you open the app (at most once a day).
-  The check sends nothing but the request itself: no account, no identifier, no
+  you choose, **list downloads** from the sources you enable, the **AI Shield
+  model** from GitHub only when you ask for it, and a **version check** against GitHub Releases when you open the app (at most once a day).
+  The version check sends nothing but the request itself: no account, no identifier, no
   domain and no phone data.
 - Logs and statistics stay on the device; you can turn logs off or clear them.
 
@@ -266,11 +273,12 @@ cost of protection at any time.
 
 **A site or app does not work.** Allow the blocked domain from *Recently
 blocked* on the home screen, or from the log. *Why was this blocked?* shows
-the list that blocked it. A less aggressive profile also helps.
+the list that blocked it. A less aggressive profile also helps. If AI Shield
+blocked it, allow the domain or choose the *Safe* sensitivity.
 
 **Protection turns off by itself.** Some phones stop background apps even
 while charging (Xiaomi, Samsung, Huawei, OnePlus…). BBDNS checks every 30
-minutes and restarts protection, but Android refuses that restart while the app
+minutes, or every 15 while its battery use is restricted, and restarts protection, but Android refuses that restart while the app
 is battery-restricted: in that case a *Protection is off* notification appears,
 with buttons that open the battery and *Always-on VPN* settings. Enable
 *Always-on VPN* for BBDNS and remove its battery restrictions (on Xiaomi also
@@ -397,7 +405,10 @@ development:
 
 BBDNS is distributed under the **GNU General Public License v3.0**. The native
 packet engine derives from [NetGuard](https://github.com/M66B/NetGuard) by
-Marcel Bokhorst, and the copyright notices of the original authors are kept in
+Marcel Bokhorst. AI Shield is ported from
+[BlockAds](https://github.com/pass-with-high-score/blockads-android) (GPL-3.0)
+and downloads the [blockads-ai](https://github.com/pass-with-high-score/blockads-ai)
+model (MIT). The copyright notices of the original authors are kept in
 the source files. The HaGeZi and StevenBlack lists keep their own licenses and
 attribution requirements.
 
