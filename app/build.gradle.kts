@@ -292,6 +292,24 @@ dependencies {
     testImplementation(libs.junit)
 }
 
+// Lint and the code generators (KSP, Hilt) resolve their own copies of these
+// libraries, outside the build classpath pinned in the root build file. None of
+// them is part of the app. Keep the versions aligned with that file.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        when {
+            requested.group == "com.google.guava" && requested.name == "guava" -> {
+                useVersion("33.7.2-jre")
+                because("GHSA-xxph-c9ww-hj94: fixed in 33.7.2")
+            }
+            requested.group == "org.bouncycastle" && requested.name.endsWith("-jdk18on") -> {
+                useVersion("1.85")
+                because("RSA PKCS#1 verification flaw fixed in 1.85")
+            }
+        }
+    }
+}
+
 // Hilt 2.57 validates Kotlin metadata with kotlin-metadata-jvm 2.2.x, which
 // cannot read the 2.4 metadata emitted by Kotlin 2.4. Keep the annotation
 // processor's metadata reader in sync with the compiler. This only affects the
